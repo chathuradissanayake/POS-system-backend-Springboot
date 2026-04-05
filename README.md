@@ -1,0 +1,1 @@
+Pos integrating barcode scanning
