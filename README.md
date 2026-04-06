@@ -1,1 +1,1 @@
-Pos integrating barcode scanning
+Pos integrating barcode scanning react + springboot
