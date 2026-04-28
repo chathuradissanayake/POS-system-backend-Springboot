@@ -1,5 +1,5 @@
 package com.pos.pos_system.entity;
-
+import jakarta.validation.constraints.*;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -13,12 +13,19 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Product name is required")
     private String name;
+
+    @NotBlank(message = "Company is required")
     private String company;
+
+    @Positive(message = "Price must be positive")
     private double price;
+
+    @Min(value = 0, message = "Quantity cannot be negative")
     private int quantity;
 
-    @Column(unique = true)
+    @NotBlank(message = "Barcode is required")
     private String barcode;
 
     private String imageUrl;
