@@ -24,6 +24,7 @@ src/main/java/com/pos/possystem
 │
 └── util/                      👉 (Helper classes, optional)
 
+**Flow
 
 Client (React)
 ↓
