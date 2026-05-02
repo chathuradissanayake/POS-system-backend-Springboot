@@ -14,7 +14,7 @@ src/main/java/com/pos/possystem
 │   └── ProductRepository.java
 │
 ├── entity/                    👉 Database models (tables)
-│   └── Product.java
+│   └── Product.java, Bill.java
 │
 ├── dto/                       👉 (Optional for now)
 │
