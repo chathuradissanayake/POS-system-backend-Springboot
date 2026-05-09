@@ -32,14 +32,12 @@ public class ProductService {
         Product product = repo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-
-
         product.setName(updated.getName());
         product.setCompany(updated.getCompany());
         product.setPrice(updated.getPrice());
         product.setQuantity(updated.getQuantity());
         product.setBarcode(updated.getBarcode());
-        product.setImageUrl(updated.getImageUrl());
+        product.setImageUrls(updated.getImageUrls());
 
         return repo.save(product);
     }

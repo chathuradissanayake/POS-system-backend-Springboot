@@ -2,6 +2,7 @@ package com.pos.pos_system.entity;
 import jakarta.validation.constraints.*;
 import jakarta.persistence.*;
 import lombok.*;
+import java.util.List;
 
 @Entity
 @Data
@@ -28,5 +29,6 @@ public class Product {
     @NotBlank(message = "Barcode is required")
     private String barcode;
 
-    private String imageUrl;
+    @ElementCollection
+    private List<String> imageUrls;
 }

@@ -30,11 +30,21 @@ public class BillService {
             Product product = productRepo.findById(itemReq.getProductId())
                     .orElseThrow(() -> new RuntimeException("Product not found"));
 
+            if (product.getQuantity() < itemReq.getQuantity()) {
+                throw new RuntimeException(
+                        "Not enough stock for product: " + product.getName()
+                );
+            }
+
             BillItem item = new BillItem();
             item.setProduct(product);
             item.setQuantity(itemReq.getQuantity());
             item.setPrice(product.getPrice());
             item.setBill(bill);
+
+            product.setQuantity(
+                    product.getQuantity() - itemReq.getQuantity()
+            );
 
             total += product.getPrice() * itemReq.getQuantity();
             billItems.add(item);
