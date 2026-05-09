@@ -37,7 +37,7 @@ public class ProductService {
         product.setPrice(updated.getPrice());
         product.setQuantity(updated.getQuantity());
         product.setBarcode(updated.getBarcode());
-        product.setImageUrl(updated.getImageUrl());
+        product.setImageUrls(updated.getImageUrls());
 
         return repo.save(product);
     }
