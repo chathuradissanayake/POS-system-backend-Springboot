@@ -32,8 +32,6 @@ public class ProductService {
         Product product = repo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-
-
         product.setName(updated.getName());
         product.setCompany(updated.getCompany());
         product.setPrice(updated.getPrice());
