@@ -3,6 +3,7 @@ package com.pos.pos_system.controller;
 import com.pos.pos_system.entity.Product;
 import com.pos.pos_system.service.ProductService;
 import org.springframework.web.bind.annotation.*;
+import com.pos.pos_system.dto.PosProductResponse;
 
 import java.util.List;
 
@@ -40,5 +41,12 @@ public class ProductController {
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
         service.deleteProduct(id);
+    }
+
+    @GetMapping("/scan/{barcode}")
+    public PosProductResponse scanBarcode(
+            @PathVariable String barcode
+    ) {
+        return service.scanBarcode(barcode);
     }
 }

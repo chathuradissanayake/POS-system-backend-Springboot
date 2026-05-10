@@ -2,6 +2,7 @@ package com.pos.pos_system.service;
 
 import com.pos.pos_system.entity.Product;
 import com.pos.pos_system.repository.ProductRepository;
+import com.pos.pos_system.dto.PosProductResponse;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,6 +17,14 @@ public class ProductService {
     }
 
     public Product addProduct(Product product) {
+
+        repo.findByBarcode(product.getBarcode())
+                .ifPresent(existing -> {
+                    throw new RuntimeException(
+                            "Barcode already exists"
+                    );
+                });
+
         return repo.save(product);
     }
 
@@ -44,5 +53,31 @@ public class ProductService {
 
     public void deleteProduct(Long id) {
         repo.deleteById(id);
+    }
+
+
+    public PosProductResponse scanBarcode(String barcode) {
+
+        Product product = repo.findByBarcode(barcode)
+                .orElseThrow(() ->
+                        new RuntimeException("Product not found")
+                );
+
+        if (product.getQuantity() <= 0) {
+            throw new RuntimeException(
+                    "Product out of stock"
+            );
+        }
+
+        PosProductResponse response = new PosProductResponse();
+
+        response.setId(product.getId());
+        response.setName(product.getName());
+        response.setPrice(product.getPrice());
+        response.setQuantity(product.getQuantity());
+        response.setBarcode(product.getBarcode());
+        response.setImageUrls(product.getImageUrls());
+
+        return response;
     }
 }
