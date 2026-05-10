@@ -1,4 +1,4 @@
-package com.pos.pos_system.entity;
+package com.pos.pos_system.product.entity;
 import jakarta.validation.constraints.*;
 import jakarta.persistence.*;
 import lombok.*;

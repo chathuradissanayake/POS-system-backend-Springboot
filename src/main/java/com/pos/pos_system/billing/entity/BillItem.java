@@ -1,5 +1,6 @@
-package com.pos.pos_system.entity;
+package com.pos.pos_system.billing.entity;
 
+import com.pos.pos_system.product.entity.Product;
 import jakarta.persistence.*;
 import lombok.*;
 

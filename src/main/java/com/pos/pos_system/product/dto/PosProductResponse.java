@@ -1,4 +1,4 @@
-package com.pos.pos_system.dto;
+package com.pos.pos_system.product.dto;
 
 import lombok.Data;
 

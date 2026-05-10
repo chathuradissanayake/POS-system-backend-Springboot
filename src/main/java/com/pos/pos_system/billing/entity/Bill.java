@@ -1,4 +1,4 @@
-package com.pos.pos_system.entity;
+package com.pos.pos_system.billing.entity;
 
 import jakarta.persistence.*;
 import lombok.*;

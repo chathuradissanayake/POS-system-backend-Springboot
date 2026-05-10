@@ -1,9 +1,9 @@
-package com.pos.pos_system.controller;
+package com.pos.pos_system.product.controller;
 
-import com.pos.pos_system.entity.Product;
-import com.pos.pos_system.service.ProductService;
+import com.pos.pos_system.product.entity.Product;
+import com.pos.pos_system.product.service.ProductService;
 import org.springframework.web.bind.annotation.*;
-import com.pos.pos_system.dto.PosProductResponse;
+import com.pos.pos_system.product.dto.PosProductResponse;
 
 import java.util.List;
 

@@ -1,8 +1,8 @@
-package com.pos.pos_system.service;
+package com.pos.pos_system.product.service;
 
-import com.pos.pos_system.entity.Product;
-import com.pos.pos_system.repository.ProductRepository;
-import com.pos.pos_system.dto.PosProductResponse;
+import com.pos.pos_system.product.entity.Product;
+import com.pos.pos_system.product.repository.ProductRepository;
+import com.pos.pos_system.product.dto.PosProductResponse;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

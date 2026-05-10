@@ -1,8 +1,12 @@
-package com.pos.pos_system.service;
+package com.pos.pos_system.billing.service;
 
-import com.pos.pos_system.dto.*;
-import com.pos.pos_system.entity.*;
-import com.pos.pos_system.repository.*;
+import com.pos.pos_system.billing.dto.BillItemRequest;
+import com.pos.pos_system.billing.dto.BillRequest;
+import com.pos.pos_system.billing.entity.Bill;
+import com.pos.pos_system.billing.entity.BillItem;
+import com.pos.pos_system.billing.repository.BillRepository;
+import com.pos.pos_system.product.repository.ProductRepository;
+import com.pos.pos_system.product.entity.Product;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
