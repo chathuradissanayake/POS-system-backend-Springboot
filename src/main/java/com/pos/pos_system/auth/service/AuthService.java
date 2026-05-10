@@ -1,5 +1,6 @@
 package com.pos.pos_system.auth.service;
 
+import com.pos.pos_system.auth.dto.CreateAdminRequest;
 import com.pos.pos_system.auth.dto.CreateUserRequest;
 import com.pos.pos_system.auth.entity.Role;
 import com.pos.pos_system.auth.entity.User;
@@ -35,6 +36,23 @@ public class AuthService {
         cashier.setCreatedBy(admin);
 
         return userRepository.save(cashier);
+    }
+
+    public User createAdmin(CreateAdminRequest request, User superAdmin) {
+
+        if (superAdmin.getRole() != Role.SUPER_ADMIN) {
+            throw new RuntimeException("Only SUPER_ADMIN can create admin");
+        }
+
+        User admin = new User();
+        admin.setName(request.getName());
+        admin.setEmail(request.getEmail());
+        admin.setPassword(passwordEncoder.encode(request.getPassword()));
+        admin.setRole(Role.ADMIN);
+
+        admin.setCreatedBy(superAdmin);
+
+        return userRepository.save(admin);
     }
 
     public LoginResponse login(LoginRequest request) {
