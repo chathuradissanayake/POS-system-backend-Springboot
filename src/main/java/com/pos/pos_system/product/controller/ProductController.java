@@ -4,6 +4,7 @@ import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.service.ProductService;
 import org.springframework.web.bind.annotation.*;
 import com.pos.pos_system.product.dto.PosProductResponse;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -18,6 +19,7 @@ public class ProductController {
         this.service = service;
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public Product addProduct(@RequestBody Product product) {
         return service.addProduct(product);
