@@ -1,5 +1,4 @@
 package com.pos.pos_system.product.entity;
-import com.pos.pos_system.auth.entity.User;
 import jakarta.validation.constraints.*;
 import jakarta.persistence.*;
 import lombok.*;
@@ -32,8 +31,4 @@ public class Product {
 
     @ElementCollection
     private List<String> imageUrls;
-
-    @ManyToOne
-    @JoinColumn(name = "admin_id")
-    private User admin;
 }
