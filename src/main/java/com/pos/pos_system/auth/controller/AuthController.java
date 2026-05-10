@@ -6,6 +6,8 @@ import com.pos.pos_system.auth.repository.UserRepository;
 import com.pos.pos_system.auth.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import com.pos.pos_system.auth.dto.LoginRequest;
+import com.pos.pos_system.auth.dto.LoginResponse;
 
 @RestController
 @RequestMapping("/auth/admin")
@@ -29,28 +31,26 @@ public class AuthController {
 
         return authService.createCashier(request, admin);
     }
+
+    @PostMapping("/login")
+    public LoginResponse login(
+            @RequestBody LoginRequest request
+    ) {
+        return authService.login(request);
+    }
 }
 
-//package com.pos.pos_system.auth.controller;
+//@PostMapping("/create-cashier")
+//public User createCashier(
+//        @RequestBody CreateUserRequest request,
+//        Authentication authentication
+//) {
 //
-//import com.pos.pos_system.auth.dto.CreateUserRequest;
-//import com.pos.pos_system.auth.entity.User;
-//import com.pos.pos_system.auth.service.AuthService;
-//import lombok.RequiredArgsConstructor;
-//import org.springframework.web.bind.annotation.*;
+//    String email = authentication.getName();
 //
-//@RestController
-//@RequestMapping("/auth/admin")
-//@RequiredArgsConstructor
-//public class AuthController {
+//    User admin = userRepository
+//            .findByEmail(email)
+//            .orElseThrow();
 //
-//    private final AuthService authService;
-//
-//    @PostMapping("/create-cashier")
-//    public User createCashier(
-//            @RequestBody CreateUserRequest request,
-//            @RequestAttribute User admin   // will be replaced by JWT later
-//    ) {
-//        return authService.createCashier(request, admin);
-//    }
+//    return authService.createCashier(request, admin);
 //}

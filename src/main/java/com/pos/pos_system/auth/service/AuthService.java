@@ -7,6 +7,8 @@ import com.pos.pos_system.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.pos.pos_system.auth.dto.LoginRequest;
+import com.pos.pos_system.auth.dto.LoginResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -14,6 +16,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public User createCashier(CreateUserRequest request, User admin) {
 
@@ -32,5 +35,32 @@ public class AuthService {
         cashier.setCreatedBy(admin);
 
         return userRepository.save(cashier);
+    }
+
+    public LoginResponse login(LoginRequest request) {
+
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() ->
+                        new RuntimeException("Invalid email")
+                );
+
+        boolean matches = passwordEncoder.matches(
+                request.getPassword(),
+                user.getPassword()
+        );
+
+        if (!matches) {
+            throw new RuntimeException("Invalid password");
+        }
+
+        String token = jwtService.generateToken(
+                user.getEmail()
+        );
+
+        return new LoginResponse(
+                token,
+                user.getRole().name()
+        );
     }
 }
