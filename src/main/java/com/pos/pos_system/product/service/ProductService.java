@@ -4,6 +4,7 @@ import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.repository.ProductRepository;
 import com.pos.pos_system.product.dto.PosProductResponse;
 import org.springframework.stereotype.Service;
+import com.pos.pos_system.auth.entity.User;
 
 import java.util.List;
 
@@ -16,7 +17,7 @@ public class ProductService {
         this.repo = repo;
     }
 
-    public Product addProduct(Product product) {
+    public Product addProduct(Product product, User loggedInUser) {
 
         repo.findByBarcode(product.getBarcode())
                 .ifPresent(existing -> {
@@ -24,12 +25,13 @@ public class ProductService {
                             "Barcode already exists"
                     );
                 });
-
+        product.setAdmin(loggedInUser);
         return repo.save(product);
     }
 
-    public List<Product> getAllProducts() {
-        return repo.findAll();
+    public List<Product> getProducts(User admin) {
+
+        return repo.findByAdmin(admin);
     }
 
     public Product getByBarcode(String barcode) {
@@ -37,7 +39,7 @@ public class ProductService {
                 .orElseThrow(() -> new RuntimeException("Product not found"));
     }
 
-    public Product updateProduct(Long id, Product updated) {
+    public Product updateProduct(Long id, Product updated, User loggedInUser) {
         Product product = repo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
@@ -47,11 +49,12 @@ public class ProductService {
         product.setQuantity(updated.getQuantity());
         product.setBarcode(updated.getBarcode());
         product.setImageUrls(updated.getImageUrls());
+        product.setAdmin(loggedInUser);
 
         return repo.save(product);
     }
 
-    public void deleteProduct(Long id) {
+    public void deleteProduct(Long id, User admin) {
         repo.deleteById(id);
     }
 
