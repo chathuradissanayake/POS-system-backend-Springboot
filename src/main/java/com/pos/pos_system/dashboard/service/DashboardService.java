@@ -25,25 +25,20 @@ public class DashboardService {
     // 👑 ADMIN DASHBOARD
     public AdminDashboardResponse getAdminDashboard(User admin) {
 
-        AdminDashboardResponse res = new AdminDashboardResponse();
+        AdminDashboardResponse res =
+                new AdminDashboardResponse();
 
-        double totalRevenue = billRepo.findAll()
-                .stream()
-                .filter(b -> b.getCashier().getCreatedBy().equals(admin))
-                .mapToDouble(b -> b.getTotalAmount())
-                .sum();
+        double totalRevenue =
+                billRepo.getTotalRevenueByAdmin(admin);
 
-        long totalBills = billRepo.findAll()
-                .stream()
-                .filter(b -> b.getCashier().getCreatedBy().equals(admin))
-                .count();
+        long totalBills =
+                billRepo.getTotalBillsByAdmin(admin);
 
-        double todayRevenue = billRepo.findAll()
-                .stream()
-                .filter(b -> b.getCreatedAt().toLocalDate()
-                        .equals(LocalDateTime.now().toLocalDate()))
-                .mapToDouble(b -> b.getTotalAmount())
-                .sum();
+        double todayRevenue =
+                billRepo.getTodayRevenue(
+                        admin,
+                        LocalDateTime.now().toLocalDate().atStartOfDay()
+                );
 
         res.setTotalRevenue(totalRevenue);
         res.setTotalBills(totalBills);
@@ -53,20 +48,18 @@ public class DashboardService {
     }
 
     // 🧾 CASHIER DASHBOARD
-    public CashierDashboardResponse getCashierDashboard(User cashier) {
+    public CashierDashboardResponse getCashierDashboard(
+            User cashier
+    ) {
 
-        CashierDashboardResponse res = new CashierDashboardResponse();
+        CashierDashboardResponse res =
+                new CashierDashboardResponse();
 
-        double totalRevenue = billRepo.findAll()
-                .stream()
-                .filter(b -> b.getCashier().equals(cashier))
-                .mapToDouble(b -> b.getTotalAmount())
-                .sum();
+        double totalRevenue =
+                billRepo.getCashierRevenue(cashier);
 
-        long totalBills = billRepo.findAll()
-                .stream()
-                .filter(b -> b.getCashier().equals(cashier))
-                .count();
+        long totalBills =
+                billRepo.getCashierBills(cashier);
 
         res.setTotalRevenue(totalRevenue);
         res.setTotalBills(totalBills);
@@ -77,14 +70,17 @@ public class DashboardService {
     // 📦 LOW STOCK PRODUCTS
     public List<LowStockResponse> getLowStock() {
 
-        return productRepo.findAll()
+        return productRepo.findByQuantityLessThan(5)
                 .stream()
-                .filter(p -> p.getQuantity() < 5)
                 .map(p -> {
-                    LowStockResponse r = new LowStockResponse();
+
+                    LowStockResponse r =
+                            new LowStockResponse();
+
                     r.setProductId(p.getId());
                     r.setName(p.getName());
                     r.setQuantity(p.getQuantity());
+
                     return r;
                 })
                 .toList();

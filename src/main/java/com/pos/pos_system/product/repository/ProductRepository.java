@@ -10,4 +10,5 @@ import java.util.List;
 public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<Product> findByBarcode(String barcode);
     List<Product> findByAdmin(User admin);
+    List<Product> findByQuantityLessThan(int quantity);
 }
