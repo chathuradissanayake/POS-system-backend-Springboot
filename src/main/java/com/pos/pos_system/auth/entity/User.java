@@ -1,7 +1,9 @@
 package com.pos.pos_system.auth.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+
 
 @Entity
 @Table(name = "users")
@@ -19,6 +21,7 @@ public class User {
     @Column(unique = true)
     private String email;
 
+    @JsonIgnore
     private String password;
 
     @Enumerated(EnumType.STRING)
@@ -27,4 +30,5 @@ public class User {
     @ManyToOne
     @JoinColumn(name = "created_by")
     private User createdBy;
+
 }
