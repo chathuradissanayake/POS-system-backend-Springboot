@@ -74,9 +74,7 @@ public class DashboardService {
                 .stream()
                 .map(p -> {
 
-                    LowStockResponse r =
-                            new LowStockResponse();
-
+                    LowStockResponse r = new LowStockResponse();
                     r.setProductId(p.getId());
                     r.setName(p.getName());
                     r.setQuantity(p.getQuantity());
