@@ -1,12 +1,19 @@
-package com.pos.pos_system.service;
+package com.pos.pos_system.billing.service;
 
-import com.pos.pos_system.dto.*;
-import com.pos.pos_system.entity.*;
-import com.pos.pos_system.repository.*;
+import com.pos.pos_system.billing.dto.BillItemRequest;
+import com.pos.pos_system.billing.dto.BillRequest;
+import com.pos.pos_system.billing.entity.Bill;
+import com.pos.pos_system.billing.entity.BillItem;
+import com.pos.pos_system.billing.repository.BillRepository;
+import com.pos.pos_system.product.repository.ProductRepository;
+import com.pos.pos_system.product.entity.Product;
 import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
+import com.pos.pos_system.auth.entity.User;
 
 import java.util.ArrayList;
 import java.util.List;
+import jakarta.transaction.Transactional;
 
 @Service
 public class BillService {
@@ -19,7 +26,13 @@ public class BillService {
         this.productRepo = productRepo;
     }
 
-    public Bill createBill(BillRequest request) {
+    private String generateInvoiceNumber() {
+
+        return "INV-" + System.currentTimeMillis();
+    }
+
+    @Transactional
+    public Bill createBill(BillRequest request, User loggedInUser) {
 
         Bill bill = new Bill();
         List<BillItem> billItems = new ArrayList<>();
@@ -36,6 +49,7 @@ public class BillService {
                 );
             }
 
+
             BillItem item = new BillItem();
             item.setProduct(product);
             item.setQuantity(itemReq.getQuantity());
@@ -45,13 +59,17 @@ public class BillService {
             product.setQuantity(
                     product.getQuantity() - itemReq.getQuantity()
             );
+            productRepo.save(product);
 
             total += product.getPrice() * itemReq.getQuantity();
             billItems.add(item);
         }
 
+        bill.setInvoiceNumber(generateInvoiceNumber());
         bill.setItems(billItems);
         bill.setTotalAmount(total);
+        bill.setCreatedAt(LocalDateTime.now());
+        bill.setCashier(loggedInUser);
 
         return billRepo.save(bill);
     }
