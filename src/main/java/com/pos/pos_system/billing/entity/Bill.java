@@ -30,4 +30,8 @@ public class Bill {
     @JoinColumn(name = "cashier_id")
     private User cashier;
 
+    @ManyToOne
+    @JoinColumn(name = "admin_id")
+    private User admin;
+
 }
