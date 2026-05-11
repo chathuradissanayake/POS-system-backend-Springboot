@@ -8,9 +8,12 @@ import com.pos.pos_system.billing.repository.BillRepository;
 import com.pos.pos_system.product.repository.ProductRepository;
 import com.pos.pos_system.product.entity.Product;
 import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
+import com.pos.pos_system.auth.entity.User;
 
 import java.util.ArrayList;
 import java.util.List;
+import jakarta.transaction.Transactional;
 
 @Service
 public class BillService {
@@ -23,7 +26,13 @@ public class BillService {
         this.productRepo = productRepo;
     }
 
-    public Bill createBill(BillRequest request) {
+    private String generateInvoiceNumber() {
+
+        return "INV-" + System.currentTimeMillis();
+    }
+
+    @Transactional
+    public Bill createBill(BillRequest request, User loggedInUser) {
 
         Bill bill = new Bill();
         List<BillItem> billItems = new ArrayList<>();
@@ -40,6 +49,7 @@ public class BillService {
                 );
             }
 
+
             BillItem item = new BillItem();
             item.setProduct(product);
             item.setQuantity(itemReq.getQuantity());
@@ -49,13 +59,17 @@ public class BillService {
             product.setQuantity(
                     product.getQuantity() - itemReq.getQuantity()
             );
+            productRepo.save(product);
 
             total += product.getPrice() * itemReq.getQuantity();
             billItems.add(item);
         }
 
+        bill.setInvoiceNumber(generateInvoiceNumber());
         bill.setItems(billItems);
         bill.setTotalAmount(total);
+        bill.setCreatedAt(LocalDateTime.now());
+        bill.setCashier(loggedInUser);
 
         return billRepo.save(bill);
     }

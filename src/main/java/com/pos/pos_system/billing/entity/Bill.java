@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import com.pos.pos_system.auth.entity.User;
 
 @Entity
 @Data
@@ -16,10 +17,17 @@ public class Bill {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private String invoiceNumber;
+
     private double totalAmount;
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
     @OneToMany(mappedBy = "bill", cascade = CascadeType.ALL)
     private List<BillItem> items;
+
+    @ManyToOne
+    @JoinColumn(name = "cashier_id")
+    private User cashier;
+
 }
