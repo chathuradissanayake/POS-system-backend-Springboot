@@ -57,17 +57,3 @@ public class AuthController {
     }
 }
 
-//@PostMapping("/create-cashier")
-//public User createCashier(
-//        @RequestBody CreateUserRequest request,
-//        Authentication authentication
-//) {
-//
-//    String email = authentication.getName();
-//
-//    User admin = userRepository
-//            .findByEmail(email)
-//            .orElseThrow();
-//
-//    return authService.createCashier(request, admin);
-//}
