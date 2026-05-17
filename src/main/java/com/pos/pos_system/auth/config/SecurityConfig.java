@@ -26,6 +26,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
         http
+
+                .cors(cors -> {})
                 // disable CSRF for REST APIs
                 .csrf(csrf -> csrf.disable())
 
