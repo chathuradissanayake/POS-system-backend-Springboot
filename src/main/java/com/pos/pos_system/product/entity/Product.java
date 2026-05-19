@@ -18,6 +18,9 @@ public class Product {
     @NotBlank(message = "Product name is required")
     private String name;
 
+    @NotBlank(message = "Category is required")
+    private String category;
+
     @NotBlank(message = "Company is required")
     private String company;
 

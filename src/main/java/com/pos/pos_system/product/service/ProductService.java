@@ -44,6 +44,7 @@ public class ProductService {
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
         product.setName(updated.getName());
+        product.setCategory(updated.getCategory());
         product.setCompany(updated.getCompany());
         product.setPrice(updated.getPrice());
         product.setQuantity(updated.getQuantity());
@@ -76,6 +77,7 @@ public class ProductService {
 
         response.setId(product.getId());
         response.setName(product.getName());
+        response.setCategory(product.getCategory());
         response.setPrice(product.getPrice());
         response.setQuantity(product.getQuantity());
         response.setBarcode(product.getBarcode());
