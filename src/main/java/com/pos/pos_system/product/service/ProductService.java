@@ -34,6 +34,14 @@ public class ProductService {
         return repo.findByAdmin(admin);
     }
 
+    public List<Product> getByCategory(String category, User admin) {
+        return repo.findByCategoryAndAdmin(category, admin);
+    }
+
+    public List<String> getAllCategories(User admin) {
+        return repo.findDistinctCategoriesByAdmin(admin);
+    }
+
     public Product getByBarcode(String barcode) {
         return repo.findByBarcode(barcode)
                 .orElseThrow(() -> new RuntimeException("Product not found"));

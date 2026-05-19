@@ -61,4 +61,26 @@ public class ProductController {
     ) {
         return service.scanBarcode(barcode);
     }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+    @GetMapping("/category/{category}")
+    public List<Product> getByCategory(
+            @PathVariable String category,
+            Authentication authentication
+    ) {
+        User user =
+                (User) authentication.getPrincipal();
+
+        return service.getByCategory(category, user);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+    @GetMapping("/categories")
+    public List<String> getCategories(Authentication authentication) {
+
+        User user =
+                (User) authentication.getPrincipal();
+
+        return service.getAllCategories(user);
+    }
 }
