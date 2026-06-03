@@ -1,5 +1,6 @@
 package com.pos.pos_system.product.service;
 
+import com.pos.pos_system.company.entity.Company;
 import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.repository.ProductRepository;
 import com.pos.pos_system.product.dto.PosProductResponse;
@@ -17,75 +18,85 @@ public class ProductService {
         this.repo = repo;
     }
 
-    public Product addProduct(Product product, User loggedInUser) {
+    public Product addProduct(Product product, User user) {
 
-        repo.findByBarcode(product.getBarcode())
-                .ifPresent(existing -> {
-                    throw new RuntimeException(
-                            "Barcode already exists"
-                    );
+        Company company = user.getCompany();
+
+        product.setCompany(company);
+        product.setAdmin(user);
+
+        repo.findByBarcodeAndCompany(product.getBarcode(), company)
+                .ifPresent(p -> {
+                    throw new RuntimeException("Barcode already exists in this company");
                 });
-        product.setAdmin(loggedInUser);
+
         return repo.save(product);
     }
 
-    public List<Product> getProducts(User admin) {
-
-        return repo.findByAdmin(admin);
+    public List<Product> getProducts(User user) {
+        return repo.findByCompany(user.getCompany());
     }
 
-    public List<Product> getByCategory(String category, User admin) {
-        return repo.findByCategoryAndAdmin(category, admin);
+    public List<Product> getByCategory(String category, User user) {
+        return repo.findByCategoryAndCompany(category, user.getCompany());
     }
 
     public List<String> getAllCategories(User admin) {
         return repo.findDistinctCategoriesByAdmin(admin);
     }
 
-    public Product getByBarcode(String barcode) {
-        return repo.findByBarcode(barcode)
+    public Product getByBarcode(String barcode, User user) {
+        return repo.findByBarcodeAndCompany(barcode, user.getCompany())
                 .orElseThrow(() -> new RuntimeException("Product not found"));
     }
 
-    public Product updateProduct(Long id, Product updated, User loggedInUser) {
+    public Product updateProduct(Long id, Product updated, User user) {
+
         Product product = repo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
+        if (!product.getCompany().getId().equals(user.getCompany().getId())) {
+            throw new RuntimeException("Unauthorized access");
+        }
+
         product.setName(updated.getName());
-        product.setCategory(updated.getCategory());
         product.setBrand(updated.getBrand());
         product.setPrice(updated.getPrice());
         product.setQuantity(updated.getQuantity());
         product.setBarcode(updated.getBarcode());
+        product.setCategory(updated.getCategory());
         product.setImageUrls(updated.getImageUrls());
-        product.setAdmin(loggedInUser);
 
         return repo.save(product);
     }
 
-    public void deleteProduct(Long id, User admin) {
-        repo.deleteById(id);
+    public void deleteProduct(Long id, User user) {
+
+        Product product = repo.findById(id)
+                .orElseThrow(() -> new RuntimeException("Product not found"));
+
+        if (!product.getCompany().getId().equals(user.getCompany().getId())) {
+            throw new RuntimeException("Unauthorized access");
+        }
+
+        repo.delete(product);
     }
 
 
-    public PosProductResponse scanBarcode(String barcode) {
+    public PosProductResponse scanBarcode(String barcode, User user) {
 
-        Product product = repo.findByBarcode(barcode)
-                .orElseThrow(() ->
-                        new RuntimeException("Product not found")
-                );
+        Product product = repo.findByBarcodeAndCompany(barcode, user.getCompany())
+                .orElseThrow(() -> new RuntimeException("Product not found"));
 
         if (product.getQuantity() <= 0) {
-            throw new RuntimeException(
-                    "Product out of stock"
-            );
+            throw new RuntimeException("Product out of stock");
         }
 
         PosProductResponse response = new PosProductResponse();
-
         response.setId(product.getId());
         response.setName(product.getName());
         response.setCategory(product.getCategory());
+        response.setBrand(product.getBrand());
         response.setPrice(product.getPrice());
         response.setQuantity(product.getQuantity());
         response.setBarcode(product.getBarcode());

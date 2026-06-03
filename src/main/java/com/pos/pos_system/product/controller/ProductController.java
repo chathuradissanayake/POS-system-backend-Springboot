@@ -50,8 +50,13 @@ public class ProductController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
     @GetMapping("/barcode/{code}")
-    public Product getByBarcode(@PathVariable String code) {
-        return service.getByBarcode(code);
+    public Product getByBarcode(@PathVariable String code,
+                                Authentication authentication) {
+
+        User user = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        return service.getByBarcode(code, user);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -83,8 +88,12 @@ public class ProductController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
     @GetMapping("/scan/{barcode}")
-    public PosProductResponse scanBarcode(@PathVariable String barcode) {
-        return service.scanBarcode(barcode);
+    public PosProductResponse scanBarcode(@PathVariable String barcode,
+                                          Authentication authentication) {
+
+        User user = userRepository.findByEmail(authentication.getName()).orElseThrow();
+
+        return service.scanBarcode(barcode, user);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")

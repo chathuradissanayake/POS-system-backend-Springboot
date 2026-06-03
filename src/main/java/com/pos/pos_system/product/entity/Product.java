@@ -17,10 +17,6 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "company_id")
-    private Company company;
-
     @NotBlank(message = "Product name is required")
     private String name;
 
@@ -45,4 +41,8 @@ public class Product {
     @ManyToOne
     @JoinColumn(name = "admin_id")
     private User admin;
+
+    @ManyToOne
+    @JoinColumn(name = "company_id", nullable = false)
+    private Company company;
 }
