@@ -1,6 +1,7 @@
 package com.pos.pos_system.product.controller;
 
 import com.pos.pos_system.auth.repository.UserRepository;
+import com.pos.pos_system.auth.util.AuthUtil;
 import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.service.ProductService;
 import org.springframework.web.bind.annotation.*;
@@ -18,10 +19,13 @@ public class ProductController {
 
     private final ProductService service;
     private final UserRepository userRepository;
+    private final AuthUtil authUtil;
 
     public ProductController(ProductService service, UserRepository userRepository) {
         this.service = service;
         this.userRepository = userRepository;
+        this.authUtil = new AuthUtil(userRepository);
+
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -30,8 +34,7 @@ public class ProductController {
 
         String email = authentication.getName();
 
-        User admin = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User admin = authUtil.getCurrentUser(authentication);
 
         return service.addProduct(product, admin);
     }
@@ -42,16 +45,19 @@ public class ProductController {
 
         String email = authentication.getName();
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = authUtil.getCurrentUser(authentication);
 
         return service.getProducts(user);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
     @GetMapping("/barcode/{code}")
-    public Product getByBarcode(@PathVariable String code) {
-        return service.getByBarcode(code);
+    public Product getByBarcode(@PathVariable String code,
+                                Authentication authentication) {
+
+        User user = authUtil.getCurrentUser(authentication);
+
+        return service.getByBarcode(code, user);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -62,8 +68,7 @@ public class ProductController {
 
         String email = authentication.getName();
 
-        User admin = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User admin = authUtil.getCurrentUser(authentication);
 
         return service.updateProduct(id, product, admin);
     }
@@ -75,16 +80,19 @@ public class ProductController {
 
         String email = authentication.getName();
 
-        User admin = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User admin = authUtil.getCurrentUser(authentication);
 
         service.deleteProduct(id, admin);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
     @GetMapping("/scan/{barcode}")
-    public PosProductResponse scanBarcode(@PathVariable String barcode) {
-        return service.scanBarcode(barcode);
+    public PosProductResponse scanBarcode(@PathVariable String barcode,
+                                          Authentication authentication) {
+
+        User user = authUtil.getCurrentUser(authentication);
+
+        return service.scanBarcode(barcode, user);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
@@ -94,8 +102,7 @@ public class ProductController {
 
         String email = authentication.getName();
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = authUtil.getCurrentUser(authentication);
 
         return service.getByCategory(category, user);
     }
@@ -106,8 +113,7 @@ public class ProductController {
 
         String email = authentication.getName();
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = authUtil.getCurrentUser(authentication);
 
         return service.getAllCategories(user);
     }
