@@ -1,9 +1,11 @@
 package com.pos.pos_system.product.entity;
 import com.pos.pos_system.auth.entity.User;
+import com.pos.pos_system.company.entity.Company;
 import jakarta.validation.constraints.*;
 import jakarta.persistence.*;
 import lombok.*;
 import java.util.List;
+
 
 @Entity
 @Data
@@ -15,11 +17,18 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne
+    @JoinColumn(name = "company_id")
+    private Company company;
+
     @NotBlank(message = "Product name is required")
     private String name;
 
-    @NotBlank(message = "Company is required")
-    private String company;
+    @NotBlank(message = "Category is required")
+    private String category;
+
+    @NotBlank(message = "Brand is required")
+    private String brand;
 
     @Positive(message = "Price must be positive")
     private double price;

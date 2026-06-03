@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import com.pos.pos_system.auth.dto.LoginRequest;
 import com.pos.pos_system.auth.dto.LoginResponse;
+import org.springframework.security.core.Authentication;
 
 @RestController
 @RequestMapping("/auth/admin")
@@ -21,31 +22,28 @@ public class AuthController {
 
     @PostMapping("/create-cashier")
     public User createCashier(
-            @RequestBody CreateUserRequest request
+            @RequestBody CreateUserRequest request,
+            Authentication authentication
     ) {
 
-        // TEMPORARY ADMIN FETCH
-        User admin = userRepository
-                .findByEmail("admin@pos.com")
-                .orElseThrow(() ->
-                        new RuntimeException("Admin not found")
-                );
+        String email = authentication.getName();
 
+        User admin = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Admin not found"));
         return authService.createCashier(request, admin);
     }
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PostMapping("/create-admin")
     public User createAdmin(
-            @RequestBody CreateAdminRequest request
+            @RequestBody CreateAdminRequest request,
+            Authentication authentication
     ) {
 
-        User superAdmin = userRepository
-                .findByEmail("super@pos.com")
-                .orElseThrow(() ->
-                        new RuntimeException("Super admin not found")
-                );
+        String email = authentication.getName();
 
+        User superAdmin = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Super Admin not found"));
         return authService.createAdmin(request, superAdmin);
     }
 

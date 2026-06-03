@@ -1,5 +1,6 @@
 package com.pos.pos_system.product.controller;
 
+import com.pos.pos_system.auth.repository.UserRepository;
 import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.service.ProductService;
 import org.springframework.web.bind.annotation.*;
@@ -16,21 +17,34 @@ import com.pos.pos_system.auth.entity.User;
 public class ProductController {
 
     private final ProductService service;
+    private final UserRepository userRepository;
 
-    public ProductController(ProductService service) {
+    public ProductController(ProductService service, UserRepository userRepository) {
         this.service = service;
+        this.userRepository = userRepository;
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public Product addProduct(@RequestBody Product product, Authentication authentication) {
-        User admin = (User) authentication.getPrincipal();
+
+        String email = authentication.getName();
+
+        User admin = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
         return service.addProduct(product, admin);
     }
+
     @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
     @GetMapping
-    public List<Product> getAll(Authentication authentication ) {
-        User user = (User) authentication.getPrincipal();
+    public List<Product> getAll(Authentication authentication) {
+
+        String email = authentication.getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
         return service.getProducts(user);
     }
 
@@ -42,23 +56,59 @@ public class ProductController {
 
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
-    public Product update(@PathVariable Long id, @RequestBody Product product, Authentication authentication) {
-        User admin = (User) authentication.getPrincipal();
+    public Product update(@PathVariable Long id,
+                          @RequestBody Product product,
+                          Authentication authentication) {
+
+        String email = authentication.getName();
+
+        User admin = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
         return service.updateProduct(id, product, admin);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id, Authentication authentication) {
-        User admin = (User) authentication.getPrincipal();
+    public void delete(@PathVariable Long id,
+                       Authentication authentication) {
+
+        String email = authentication.getName();
+
+        User admin = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
         service.deleteProduct(id, admin);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
     @GetMapping("/scan/{barcode}")
-    public PosProductResponse scanBarcode(
-            @PathVariable String barcode
-    ) {
+    public PosProductResponse scanBarcode(@PathVariable String barcode) {
         return service.scanBarcode(barcode);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+    @GetMapping("/category/{category}")
+    public List<Product> getByCategory(@PathVariable String category,
+                                       Authentication authentication) {
+
+        String email = authentication.getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        return service.getByCategory(category, user);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+    @GetMapping("/categories")
+    public List<String> getCategories(Authentication authentication) {
+
+        String email = authentication.getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        return service.getAllCategories(user);
     }
 }

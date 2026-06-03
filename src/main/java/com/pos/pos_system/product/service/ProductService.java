@@ -34,6 +34,14 @@ public class ProductService {
         return repo.findByAdmin(admin);
     }
 
+    public List<Product> getByCategory(String category, User admin) {
+        return repo.findByCategoryAndAdmin(category, admin);
+    }
+
+    public List<String> getAllCategories(User admin) {
+        return repo.findDistinctCategoriesByAdmin(admin);
+    }
+
     public Product getByBarcode(String barcode) {
         return repo.findByBarcode(barcode)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
@@ -44,7 +52,8 @@ public class ProductService {
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
         product.setName(updated.getName());
-        product.setCompany(updated.getCompany());
+        product.setCategory(updated.getCategory());
+        product.setBrand(updated.getBrand());
         product.setPrice(updated.getPrice());
         product.setQuantity(updated.getQuantity());
         product.setBarcode(updated.getBarcode());
@@ -76,6 +85,7 @@ public class ProductService {
 
         response.setId(product.getId());
         response.setName(product.getName());
+        response.setCategory(product.getCategory());
         response.setPrice(product.getPrice());
         response.setQuantity(product.getQuantity());
         response.setBarcode(product.getBarcode());

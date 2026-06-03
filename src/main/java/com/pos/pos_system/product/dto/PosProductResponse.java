@@ -9,6 +9,8 @@ public class PosProductResponse {
 
     private Long id;
     private String name;
+    private String category;
+    private String brand;
     private double price;
     private int quantity;
     private String barcode;
