@@ -53,7 +53,7 @@ public class ProductService {
 
         product.setName(updated.getName());
         product.setCategory(updated.getCategory());
-        product.setCompany(updated.getCompany());
+        product.setBrand(updated.getBrand());
         product.setPrice(updated.getPrice());
         product.setQuantity(updated.getQuantity());
         product.setBarcode(updated.getBarcode());
