@@ -25,7 +25,7 @@ public class AdminSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) {
 
-        // 1. CREATE DEFAULT COMPANY
+        // CREATE DEFAULT COMPANY
         Company company;
 
         if (companyRepository.count() == 0) {
@@ -47,7 +47,7 @@ public class AdminSeeder implements CommandLineRunner {
             company = companyRepository.findAll().get(0);
         }
 
-        // 2. SUPER ADMIN
+        // SUPER ADMIN
         String superAdminEmail = "super@pos.com";
 
         if (userRepository.findByEmail(superAdminEmail).isEmpty()) {
@@ -64,7 +64,7 @@ public class AdminSeeder implements CommandLineRunner {
             System.out.println("Super admin created");
         }
 
-        // 3. DEFAULT ADMIN
+        // DEFAULT ADMIN
         String adminEmail = "admin@pos.com";
 
         if (userRepository.findByEmail(adminEmail).isEmpty()) {
