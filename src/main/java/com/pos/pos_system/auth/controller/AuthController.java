@@ -5,6 +5,7 @@ import com.pos.pos_system.auth.dto.CreateUserRequest;
 import com.pos.pos_system.auth.entity.User;
 import com.pos.pos_system.auth.repository.UserRepository;
 import com.pos.pos_system.auth.service.AuthService;
+import com.pos.pos_system.auth.util.AuthUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +20,8 @@ public class AuthController {
 
     private final AuthService authService;
     private final UserRepository userRepository;
+    private final AuthUtil authUtil;
+
 
     @PostMapping("/create-cashier")
     public User createCashier(
@@ -28,8 +31,8 @@ public class AuthController {
 
         String email = authentication.getName();
 
-        User admin = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Admin not found"));
+        User admin = authUtil.getCurrentUser(authentication);
+
         return authService.createCashier(request, admin);
     }
 
@@ -42,8 +45,8 @@ public class AuthController {
 
         String email = authentication.getName();
 
-        User superAdmin = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Super Admin not found"));
+        User superAdmin = authUtil.getCurrentUser(authentication);
+
         return authService.createAdmin(request, superAdmin);
     }
 
