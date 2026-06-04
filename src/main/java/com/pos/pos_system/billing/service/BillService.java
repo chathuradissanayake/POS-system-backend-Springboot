@@ -5,6 +5,7 @@ import com.pos.pos_system.billing.dto.BillRequest;
 import com.pos.pos_system.billing.entity.Bill;
 import com.pos.pos_system.billing.entity.BillItem;
 import com.pos.pos_system.billing.repository.BillRepository;
+import com.pos.pos_system.company.entity.Company;
 import com.pos.pos_system.product.repository.ProductRepository;
 import com.pos.pos_system.product.entity.Product;
 import org.springframework.stereotype.Service;
@@ -26,13 +27,17 @@ public class BillService {
         this.productRepo = productRepo;
     }
 
-    private String generateInvoiceNumber() {
+    private String generateInvoiceNumber(Company company) {
 
-        return "INV-" + System.currentTimeMillis();
+        return company.getCompanyId()
+                + "-INV-"
+                + System.currentTimeMillis();
     }
 
     @Transactional
     public Bill createBill(BillRequest request, User loggedInUser) {
+
+        Company company = loggedInUser.getCompany();
 
         Bill bill = new Bill();
         List<BillItem> billItems = new ArrayList<>();
@@ -41,7 +46,13 @@ public class BillService {
         for (BillItemRequest itemReq : request.getItems()) {
 
             Product product = productRepo.findById(itemReq.getProductId())
-                    .orElseThrow(() -> new RuntimeException("Product not found"));
+                    .filter(p -> p.getCompany().getId().equals(company.getId()))
+                    .orElseThrow(() -> new RuntimeException("Invalid product for company"));
+
+
+            if (!product.getCompany().getId().equals(company.getId())) {
+                throw new RuntimeException("Product does not belong to this company");
+            }
 
             if (product.getQuantity() < itemReq.getQuantity()) {
                 throw new RuntimeException(
@@ -65,11 +76,12 @@ public class BillService {
             billItems.add(item);
         }
 
-        bill.setInvoiceNumber(generateInvoiceNumber());
+        bill.setCompany(company);
+        bill.setCashier(loggedInUser);
+        bill.setInvoiceNumber(generateInvoiceNumber(company));
         bill.setItems(billItems);
         bill.setTotalAmount(total);
         bill.setCreatedAt(LocalDateTime.now());
-        bill.setCashier(loggedInUser);
 
         return billRepo.save(bill);
     }
