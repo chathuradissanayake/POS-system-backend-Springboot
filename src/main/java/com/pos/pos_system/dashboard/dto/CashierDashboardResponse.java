@@ -5,6 +5,9 @@ import lombok.Data;
 @Data
 public class CashierDashboardResponse {
 
-    private double totalRevenue;
-    private long totalBills;
+    private String cashierName;
+
+    private Long billsCreatedToday;
+
+    private Double salesToday;
 }

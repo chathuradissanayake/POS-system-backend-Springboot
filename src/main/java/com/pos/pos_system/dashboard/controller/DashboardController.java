@@ -1,7 +1,8 @@
 package com.pos.pos_system.dashboard.controller;
 
 import com.pos.pos_system.auth.entity.User;
-import com.pos.pos_system.dashboard.dto.AdminDashboardResponse;
+import com.pos.pos_system.auth.repository.UserRepository;
+import com.pos.pos_system.dashboard.dto.CompanyDashboardResponse;
 import com.pos.pos_system.dashboard.dto.CashierDashboardResponse;
 import com.pos.pos_system.dashboard.dto.LowStockResponse;
 import com.pos.pos_system.dashboard.service.DashboardService;
@@ -13,37 +14,40 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/dashboard")
-@CrossOrigin
 public class DashboardController {
 
     private final DashboardService service;
+    private final UserRepository userRepository;
 
-    public DashboardController(DashboardService service) {
+    public DashboardController(DashboardService service,
+                               UserRepository userRepository) {
         this.service = service;
+        this.userRepository = userRepository;
     }
 
-    // 👑 ADMIN DASHBOARD
+    @GetMapping("/company")
     @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/admin")
-    public AdminDashboardResponse adminDashboard(Authentication auth) {
+    public CompanyDashboardResponse getCompanyDashboard(Authentication auth) {
 
-        User admin = (User) auth.getPrincipal();
-        return service.getAdminDashboard(admin);
+        User user = getUser(auth);
+
+        return service.getCompanyDashboard(user);
     }
 
-    // 🧾 CASHIER DASHBOARD
-    @PreAuthorize("hasRole('CASHIER')")
     @GetMapping("/cashier")
-    public CashierDashboardResponse cashierDashboard(Authentication auth) {
+    @PreAuthorize("hasRole('CASHIER')")
+    public CashierDashboardResponse getCashierDashboard(Authentication auth) {
 
-        User cashier = (User) auth.getPrincipal();
-        return service.getCashierDashboard(cashier);
+        User user = getUser(auth);
+
+        return service.getCashierDashboard(user);
     }
 
-    // 📦 LOW STOCK (ADMIN ONLY)
-    @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/low-stock")
-    public List<LowStockResponse> lowStock() {
-        return service.getLowStock();
+    private User getUser(Authentication auth) {
+
+        String email = auth.getName();
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
     }
 }

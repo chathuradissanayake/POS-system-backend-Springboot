@@ -1,55 +1,57 @@
 package com.pos.pos_system.billing.repository;
 
 import com.pos.pos_system.billing.entity.Bill;
+import com.pos.pos_system.company.entity.Company;
 import com.pos.pos_system.auth.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 
 public interface BillRepository extends JpaRepository<Bill, Long> {
 
-    // TOTAL REVENUE FOR ADMIN
+    // TOTAL REVENUE (COMPANY LEVEL)
     @Query("""
         SELECT COALESCE(SUM(b.totalAmount), 0)
         FROM Bill b
-        WHERE b.cashier.createdBy = :admin
+        WHERE b.company = :company
     """)
-    double getTotalRevenueByAdmin(User admin);
+    double getTotalRevenueByCompany(@Param("company") Company company);
 
-    // TOTAL BILL COUNT
+    // TOTAL BILLS (COMPANY LEVEL)
     @Query("""
         SELECT COUNT(b)
         FROM Bill b
-        WHERE b.cashier.createdBy = :admin
+        WHERE b.company = :company
     """)
-    long getTotalBillsByAdmin(User admin);
+    long getTotalBillsByCompany(@Param("company") Company company);
 
-    // TODAY REVENUE
+    // TODAY REVENUE (COMPANY LEVEL)
     @Query("""
         SELECT COALESCE(SUM(b.totalAmount), 0)
         FROM Bill b
-        WHERE b.cashier.createdBy = :admin
+        WHERE b.company = :company
         AND b.createdAt >= :start
     """)
-    double getTodayRevenue(
-            User admin,
-            LocalDateTime start
+    double getTodayRevenueByCompany(
+            @Param("company") Company company,
+            @Param("start") LocalDateTime start
     );
 
-    // CASHIER REVENUE
+    // CASHIER REVENUE (UNCHANGED - still valid)
     @Query("""
         SELECT COALESCE(SUM(b.totalAmount), 0)
         FROM Bill b
         WHERE b.cashier = :cashier
     """)
-    double getCashierRevenue(User cashier);
+    double getCashierRevenue(@Param("cashier") User cashier);
 
-    // CASHIER BILL COUNT
+    // CASHIER BILLS (UNCHANGED - still valid)
     @Query("""
         SELECT COUNT(b)
         FROM Bill b
         WHERE b.cashier = :cashier
     """)
-    long getCashierBills(User cashier);
+    long getCashierBills(@Param("cashier") User cashier);
 }
