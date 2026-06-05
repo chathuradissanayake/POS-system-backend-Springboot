@@ -41,7 +41,13 @@ public class SecurityConfig {
 
                         // public endpoints
                         .requestMatchers(
-                                "/auth/**"
+                                "/auth/**",
+
+                                // Swagger endpoints
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs"
                         ).permitAll()
 
                         // everything else must be authenticated
