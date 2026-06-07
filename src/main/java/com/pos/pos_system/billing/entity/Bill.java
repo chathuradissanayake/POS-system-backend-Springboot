@@ -1,5 +1,6 @@
 package com.pos.pos_system.billing.entity;
 
+import com.pos.pos_system.branch.entity.Branch;
 import com.pos.pos_system.company.entity.Company;
 import jakarta.persistence.*;
 import lombok.*;
@@ -28,15 +29,15 @@ public class Bill {
     private List<BillItem> items;
 
     @ManyToOne
-    @JoinColumn(name = "cashier_id")
-    private User cashier;
-
-    @ManyToOne
-    @JoinColumn(name = "company_id", nullable = false)
+    @JoinColumn(name = "company_id")
     private Company company;
 
     @ManyToOne
-    @JoinColumn(name = "admin_id")
-    private User admin;
+    @JoinColumn(name = "branch_id")
+    private Branch branch;
+
+    @ManyToOne
+    @JoinColumn(name = "cashier_id")
+    private User cashier;
 
 }

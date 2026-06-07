@@ -1,6 +1,7 @@
 package com.pos.pos_system.billing.repository;
 
 import com.pos.pos_system.billing.entity.Bill;
+import com.pos.pos_system.branch.entity.Branch;
 import com.pos.pos_system.company.entity.Company;
 import com.pos.pos_system.auth.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,6 +19,22 @@ public interface BillRepository extends JpaRepository<Bill, Long> {
         WHERE b.company = :company
     """)
     double getTotalRevenueByCompany(@Param("company") Company company);
+
+    // TOTAL REVENUE (BRANCH LEVEL)
+    @Query("""
+        SELECT COALESCE(SUM(b.totalAmount), 0)
+        FROM Bill b
+        WHERE b.branch = :branch
+    """)
+    double getTotalRevenueByBranch(Branch branch);
+
+    // CASHIER REVENUE (UNCHANGED - still valid)
+    @Query("""
+        SELECT COALESCE(SUM(b.totalAmount), 0)
+        FROM Bill b
+        WHERE b.cashier = :cashier
+    """)
+    double getCashierRevenue(@Param("cashier") User cashier);
 
     // TOTAL BILLS (COMPANY LEVEL)
     @Query("""
@@ -39,13 +56,6 @@ public interface BillRepository extends JpaRepository<Bill, Long> {
             @Param("start") LocalDateTime start
     );
 
-    // CASHIER REVENUE (UNCHANGED - still valid)
-    @Query("""
-        SELECT COALESCE(SUM(b.totalAmount), 0)
-        FROM Bill b
-        WHERE b.cashier = :cashier
-    """)
-    double getCashierRevenue(@Param("cashier") User cashier);
 
     // CASHIER BILLS (UNCHANGED - still valid)
     @Query("""

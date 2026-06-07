@@ -5,6 +5,7 @@ import com.pos.pos_system.billing.dto.BillRequest;
 import com.pos.pos_system.billing.entity.Bill;
 import com.pos.pos_system.billing.entity.BillItem;
 import com.pos.pos_system.billing.repository.BillRepository;
+import com.pos.pos_system.branch.entity.Branch;
 import com.pos.pos_system.company.entity.Company;
 import com.pos.pos_system.product.repository.ProductRepository;
 import com.pos.pos_system.product.entity.Product;
@@ -27,39 +28,45 @@ public class BillService {
         this.productRepo = productRepo;
     }
 
-    private String generateInvoiceNumber(Company company) {
-
+    private String generateInvoiceNumber(Company company, Branch branch) {
         return company.getCompanyId()
+                + "-" + branch.getBranchCode()
                 + "-INV-"
                 + System.currentTimeMillis();
     }
 
     @Transactional
-    public Bill createBill(BillRequest request, User loggedInUser) {
-
-        Company company = loggedInUser.getCompany();
+    public Bill createBill(BillRequest request, User cashier) {
 
         Bill bill = new Bill();
-        List<BillItem> billItems = new ArrayList<>();
+        List<BillItem> items = new ArrayList<>();
         double total = 0;
+
+        Company company = cashier.getCompany();
+        Branch branch = cashier.getBranch();
+
+        bill.setCompany(company);
+        bill.setBranch(branch);
+        bill.setCashier(cashier);
 
         for (BillItemRequest itemReq : request.getItems()) {
 
             Product product = productRepo.findById(itemReq.getProductId())
-                    .filter(p -> p.getCompany().getId().equals(company.getId()))
-                    .orElseThrow(() -> new RuntimeException("Invalid product for company"));
+                    .orElseThrow(() -> new RuntimeException("Product not found"));
 
+            // 🔒 SECURITY CHECK (VERY IMPORTANT)
+            if (!product.getCompany().getId().equals(company.getId()) ||
+                    !product.getBranch().getId().equals(branch.getId())) {
 
-            if (!product.getCompany().getId().equals(company.getId())) {
-                throw new RuntimeException("Product does not belong to this company");
+                throw new RuntimeException("Product does not belong to this branch");
             }
 
             if (product.getQuantity() < itemReq.getQuantity()) {
-                throw new RuntimeException(
-                        "Not enough stock for product: " + product.getName()
-                );
+                throw new RuntimeException("Not enough stock for: " + product.getName());
             }
 
+            product.setQuantity(product.getQuantity() - itemReq.getQuantity());
+            productRepo.save(product);
 
             BillItem item = new BillItem();
             item.setProduct(product);
@@ -67,21 +74,18 @@ public class BillService {
             item.setPrice(product.getPrice());
             item.setBill(bill);
 
-            product.setQuantity(
-                    product.getQuantity() - itemReq.getQuantity()
-            );
-            productRepo.save(product);
+            items.add(item);
 
             total += product.getPrice() * itemReq.getQuantity();
-            billItems.add(item);
         }
 
-        bill.setCompany(company);
-        bill.setCashier(loggedInUser);
-        bill.setInvoiceNumber(generateInvoiceNumber(company));
-        bill.setItems(billItems);
+        bill.setItems(items);
         bill.setTotalAmount(total);
         bill.setCreatedAt(LocalDateTime.now());
+
+        bill.setInvoiceNumber(
+                generateInvoiceNumber(company, branch)
+        );
 
         return billRepo.save(bill);
     }

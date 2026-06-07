@@ -20,6 +20,13 @@ public class BranchService {
         this.branchRepository = branchRepository;
     }
 
+    private String generateBranchCode() {
+
+        long count = branchRepository.count() + 1;
+
+        return String.format("BR%03d", count);
+    }
+
     public Branch createBranch(
             CreateBranchRequest request,
             User admin
@@ -27,20 +34,9 @@ public class BranchService {
 
         Company company = admin.getCompany();
 
-        branchRepository
-                .findByBranchCodeAndCompany(
-                        request.getBranchCode(),
-                        company
-                )
-                .ifPresent(branch -> {
-                    throw new RuntimeException(
-                            "Branch code already exists"
-                    );
-                });
-
         Branch branch = new Branch();
 
-        branch.setBranchCode(request.getBranchCode());
+        branch.setBranchCode(generateBranchCode());
         branch.setBranchName(request.getBranchName());
         branch.setAddress(request.getAddress());
         branch.setContactNumber(request.getContactNumber());
