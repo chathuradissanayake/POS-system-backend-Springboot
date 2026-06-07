@@ -1,5 +1,6 @@
 package com.pos.pos_system.billing.controller;
 
+import com.pos.pos_system.auth.repository.UserRepository;
 import com.pos.pos_system.billing.dto.BillRequest;
 import com.pos.pos_system.billing.entity.Bill;
 import com.pos.pos_system.billing.service.BillService;
@@ -15,16 +16,23 @@ import com.pos.pos_system.auth.entity.User;
 public class BillController {
 
     private final BillService service;
+    private final UserRepository userRepository;
 
-    public BillController(BillService service) {
+    public BillController(BillService service,
+                          UserRepository userRepository) {
         this.service = service;
+        this.userRepository = userRepository;
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
     @PostMapping
-    public Bill createBill(@RequestBody BillRequest request, Authentication authentication) {
+    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+    public Bill createBill(@RequestBody BillRequest request,
+                           Authentication authentication) {
 
-        User user = (User) authentication.getPrincipal();
+        String email = authentication.getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
         return service.createBill(request, user);
     }

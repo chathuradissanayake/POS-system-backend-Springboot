@@ -1,11 +1,13 @@
 package com.pos.pos_system.dashboard.service;
 
-import com.pos.pos_system.billing.repository.BillRepository;
-import com.pos.pos_system.product.repository.ProductRepository;
 import com.pos.pos_system.auth.entity.User;
-import com.pos.pos_system.dashboard.dto.AdminDashboardResponse;
+import com.pos.pos_system.billing.repository.BillRepository;
+import com.pos.pos_system.company.entity.Company;
 import com.pos.pos_system.dashboard.dto.CashierDashboardResponse;
+import com.pos.pos_system.dashboard.dto.CompanyDashboardResponse;
 import com.pos.pos_system.dashboard.dto.LowStockResponse;
+import com.pos.pos_system.product.repository.ProductRepository;
+import com.pos.pos_system.auth.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -16,33 +18,67 @@ public class DashboardService {
 
     private final BillRepository billRepo;
     private final ProductRepository productRepo;
+    private final UserRepository userRepo;
 
-    public DashboardService(BillRepository billRepo, ProductRepository productRepo) {
+    public DashboardService(
+            BillRepository billRepo,
+            ProductRepository productRepo,
+            UserRepository userRepo
+    ) {
         this.billRepo = billRepo;
         this.productRepo = productRepo;
+        this.userRepo = userRepo;
     }
 
-    // 👑 ADMIN DASHBOARD
-    public AdminDashboardResponse getAdminDashboard(User admin) {
+    // 🏢 COMPANY DASHBOARD
+    public CompanyDashboardResponse getCompanyDashboard(User user) {
 
-        AdminDashboardResponse res =
-                new AdminDashboardResponse();
+        Company company = user.getCompany();
 
-        double totalRevenue =
-                billRepo.getTotalRevenueByAdmin(admin);
+        CompanyDashboardResponse res =
+                new CompanyDashboardResponse();
 
-        long totalBills =
-                billRepo.getTotalBillsByAdmin(admin);
+        Double totalRevenue =
+                billRepo.getTotalRevenueByCompany(company);
 
-        double todayRevenue =
-                billRepo.getTodayRevenue(
-                        admin,
-                        LocalDateTime.now().toLocalDate().atStartOfDay()
+        Long totalBills =
+                billRepo.getTotalBillsByCompany(company);
+
+        Double todayRevenue =
+                billRepo.getTodayRevenueByCompany(
+                        company,
+                        LocalDateTime.now()
+                                .toLocalDate()
+                                .atStartOfDay()
                 );
 
-        res.setTotalRevenue(totalRevenue);
-        res.setTotalBills(totalBills);
-        res.setTodayRevenue(todayRevenue);
+        Long totalProducts =
+                productRepo.countByCompany(company);
+
+        Long totalCashiers =
+                userRepo.countByCompanyAndRole(
+                        company,
+                        com.pos.pos_system.auth.entity.Role.CASHIER
+                );
+
+        res.setTotalRevenue(
+                totalRevenue != null ? totalRevenue : 0.0
+        );
+
+        res.setTotalBills(
+                totalBills != null ? totalBills : 0
+        );
+
+        res.setTodayRevenue(
+                todayRevenue != null ? todayRevenue : 0.0
+        );
+
+        res.setTotalProducts(totalProducts);
+        res.setTotalCashiers(totalCashiers);
+
+        res.setLowStockProducts(
+                getLowStockProducts(company)
+        );
 
         return res;
     }
@@ -55,31 +91,54 @@ public class DashboardService {
         CashierDashboardResponse res =
                 new CashierDashboardResponse();
 
-        double totalRevenue =
+        Double totalRevenue =
                 billRepo.getCashierRevenue(cashier);
 
-        long totalBills =
+        Long totalBills =
                 billRepo.getCashierBills(cashier);
 
-        res.setTotalRevenue(totalRevenue);
-        res.setTotalBills(totalBills);
+        res.setCashierName(cashier.getName());
+
+        res.setSalesToday(
+                totalRevenue != null ? totalRevenue : 0.0
+        );
+
+        res.setBillsCreatedToday(
+                totalBills != null ? totalBills : 0
+        );
 
         return res;
     }
 
     // 📦 LOW STOCK PRODUCTS
-    public List<LowStockResponse> getLowStock() {
+    private List<LowStockResponse> getLowStockProducts(
+            Company company
+    ) {
 
-        return productRepo.findByQuantityLessThan(5)
+        return productRepo
+                .findByCompanyAndQuantityLessThan(
+                        company,
+                        5
+                )
                 .stream()
-                .map(p -> {
+                .map(product -> {
 
-                    LowStockResponse r = new LowStockResponse();
-                    r.setProductId(p.getId());
-                    r.setName(p.getName());
-                    r.setQuantity(p.getQuantity());
+                    LowStockResponse response =
+                            new LowStockResponse();
 
-                    return r;
+                    response.setProductId(
+                            product.getId()
+                    );
+
+                    response.setName(
+                            product.getName()
+                    );
+
+                    response.setQuantity(
+                            product.getQuantity()
+                    );
+
+                    return response;
                 })
                 .toList();
     }

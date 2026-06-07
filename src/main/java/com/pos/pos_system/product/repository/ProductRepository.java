@@ -20,4 +20,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("SELECT DISTINCT p.category FROM Product p WHERE p.admin = :admin")
     List<String> findDistinctCategoriesByAdmin(User admin);
+
+    Long countByCompany(Company company);
+    List<Product> findByCompanyAndQuantityLessThan(Company company, Integer quantity);
 }
