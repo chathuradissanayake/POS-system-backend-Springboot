@@ -1,11 +1,14 @@
 package com.pos.pos_system.product.service;
 
+import com.pos.pos_system.auth.entity.Role;
+import com.pos.pos_system.auth.entity.User;
+import com.pos.pos_system.branch.entity.Branch;
+import com.pos.pos_system.branch.repository.BranchRepository;
 import com.pos.pos_system.company.entity.Company;
+import com.pos.pos_system.product.dto.PosProductResponse;
 import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.repository.ProductRepository;
-import com.pos.pos_system.product.dto.PosProductResponse;
 import org.springframework.stereotype.Service;
-import com.pos.pos_system.auth.entity.User;
 
 import java.util.List;
 
@@ -13,90 +16,267 @@ import java.util.List;
 public class ProductService {
 
     private final ProductRepository repo;
+    private final BranchRepository branchRepository;
 
-    public ProductService(ProductRepository repo) {
+    public ProductService(
+            ProductRepository repo,
+            BranchRepository branchRepository
+    ) {
         this.repo = repo;
+        this.branchRepository = branchRepository;
     }
 
-    public Product addProduct(Product product, User user) {
 
-        Company company = user.getCompany();
+    // CREATE PRODUCT
+
+    public Product addProduct(
+            Product product,
+            User creator
+    ) {
+
+        if (creator.getRole() != Role.ADMIN &&
+                creator.getRole() != Role.BRANCH_MANAGER) {
+
+            throw new RuntimeException(
+                    "Only ADMIN or BRANCH_MANAGER can create products"
+            );
+        }
+
+        Company company = creator.getCompany();
+
+        Branch branch;
+
+        // BRANCH MANAGER
+        if (creator.getRole() == Role.BRANCH_MANAGER) {
+
+            branch = creator.getBranch();
+
+            if (branch == null) {
+                throw new RuntimeException(
+                        "Branch manager has no branch assigned"
+                );
+            }
+        }
+
+        // ADMIN
+        else {
+
+            if (product.getBranch() == null) {
+                throw new RuntimeException(
+                        "Branch is required"
+                );
+            }
+
+            branch = branchRepository.findById(product.getBranch().getId())
+                    .orElseThrow(() -> new RuntimeException("Branch not found"));
+
+            // NOW safe because fully loaded from DB
+            if (branch.getCompany() == null ||
+                    !branch.getCompany().getId().equals(company.getId())) {
+
+                throw new RuntimeException("Invalid branch for this company");
+            }
+        }
 
         product.setCompany(company);
-        product.setAdmin(user);
+        product.setBranch(branch);
+        product.setCreatedBy(creator);
 
-        repo.findByBarcodeAndCompany(product.getBarcode(), company)
-                .ifPresent(p -> {
-                    throw new RuntimeException("Barcode already exists in this company");
+        repo.findByBarcodeAndCompanyAndBranch(
+                        product.getBarcode(),
+                        company,
+                        branch
+                )
+                .ifPresent(existing -> {
+                    throw new RuntimeException(
+                            "Barcode already exists in this branch"
+                    );
                 });
 
         return repo.save(product);
     }
 
+
+    // GET PRODUCTS
+
     public List<Product> getProducts(User user) {
-        return repo.findByCompany(user.getCompany());
+
+        if (user.getRole() == Role.ADMIN) {
+
+            return repo.findByCompany(
+                    user.getCompany()
+            );
+        }
+
+        return repo.findByCompanyAndBranch(
+                user.getCompany(),
+                user.getBranch()
+        );
     }
 
-    public List<Product> getByCategory(String category, User user) {
-        return repo.findByCategoryAndCompany(category, user.getCompany());
+
+    // GET BY BARCODE
+
+    public Product getByBarcode(
+            String barcode,
+            User user
+    ) {
+
+        Branch branch = user.getBranch();
+
+        return repo.findByBarcodeAndBranch(
+                        barcode,
+                        branch
+                )
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Product not found"
+                        )
+                );
     }
 
-    public List<String> getAllCategories(User admin) {
-        return repo.findDistinctCategoriesByAdmin(admin);
-    }
 
-    public Product getByBarcode(String barcode, User user) {
-        return repo.findByBarcodeAndCompany(barcode, user.getCompany())
-                .orElseThrow(() -> new RuntimeException("Product not found"));
-    }
+    // UPDATE PRODUCT
 
-    public Product updateProduct(Long id, Product updated, User user) {
+    public Product updateProduct(
+            Long id,
+            Product updated,
+            User user
+    ) {
 
         Product product = repo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Product not found"
+                        )
+                );
 
-        if (!product.getCompany().getId().equals(user.getCompany().getId())) {
-            throw new RuntimeException("Unauthorized access");
+        // Company check
+        if (!product.getCompany().getId()
+                .equals(user.getCompany().getId())) {
+
+            throw new RuntimeException(
+                    "Unauthorized access"
+            );
+        }
+
+        // Branch manager restriction
+        if (user.getRole() == Role.BRANCH_MANAGER &&
+                !product.getBranch().getId()
+                        .equals(user.getBranch().getId())) {
+
+            throw new RuntimeException(
+                    "Cannot update products outside your branch"
+            );
         }
 
         product.setName(updated.getName());
         product.setBrand(updated.getBrand());
+        product.setCategory(updated.getCategory());
         product.setPrice(updated.getPrice());
         product.setQuantity(updated.getQuantity());
         product.setBarcode(updated.getBarcode());
-        product.setCategory(updated.getCategory());
         product.setImageUrls(updated.getImageUrls());
 
         return repo.save(product);
     }
 
-    public void deleteProduct(Long id, User user) {
+
+    // DELETE PRODUCT
+
+    public void deleteProduct(
+            Long id,
+            User user
+    ) {
 
         Product product = repo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Product not found"
+                        )
+                );
 
-        if (!product.getCompany().getId().equals(user.getCompany().getId())) {
-            throw new RuntimeException("Unauthorized access");
+        if (!product.getCompany().getId()
+                .equals(user.getCompany().getId())) {
+
+            throw new RuntimeException(
+                    "Unauthorized access"
+            );
+        }
+
+        if (user.getRole() == Role.BRANCH_MANAGER &&
+                !product.getBranch().getId()
+                        .equals(user.getBranch().getId())) {
+
+            throw new RuntimeException(
+                    "Cannot delete products outside your branch"
+            );
         }
 
         repo.delete(product);
     }
 
 
-    public PosProductResponse scanBarcode(String barcode, User user) {
+    // CATEGORY FILTER
 
-        Product product = repo.findByBarcodeAndCompany(barcode, user.getCompany())
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+    public List<Product> getByCategory(
+            String category,
+            User user
+    ) {
 
-        if (product.getQuantity() <= 0) {
-            throw new RuntimeException("Product out of stock");
+        if (user.getRole() == Role.ADMIN) {
+
+            return repo.findByCategoryAndCompany(
+                    category,
+                    user.getCompany()
+            );
         }
 
-        PosProductResponse response = new PosProductResponse();
+        return repo.findByCategoryAndCompanyAndBranch(
+                category,
+                user.getCompany(),
+                user.getBranch()
+        );
+    }
+
+
+    // ALL CATEGORIES
+
+    public List<String> getAllCategories(
+            User user
+    ) {
+
+        return repo.findDistinctCategoriesByCompany(
+                user.getCompany()
+        );
+    }
+
+
+    // BARCODE SCAN
+
+    public PosProductResponse scanBarcode(
+            String barcode,
+            User user
+    ) {
+
+        Product product = getByBarcode(
+                barcode,
+                user
+        );
+
+        if (product.getQuantity() <= 0) {
+
+            throw new RuntimeException(
+                    "Product out of stock"
+            );
+        }
+
+        PosProductResponse response =
+                new PosProductResponse();
+
         response.setId(product.getId());
         response.setName(product.getName());
         response.setCategory(product.getCategory());
-        response.setBrand(product.getBrand());
         response.setPrice(product.getPrice());
         response.setQuantity(product.getQuantity());
         response.setBarcode(product.getBarcode());
