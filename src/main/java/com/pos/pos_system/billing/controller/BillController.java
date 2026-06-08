@@ -4,6 +4,7 @@ import com.pos.pos_system.auth.entity.User;
 import com.pos.pos_system.auth.repository.UserRepository;
 import com.pos.pos_system.billing.dto.BillRequest;
 import com.pos.pos_system.billing.entity.Bill;
+import com.pos.pos_system.billing.dto.response.BillResponse;
 import com.pos.pos_system.billing.service.BillService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -28,14 +29,19 @@ public class BillController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')")
-    public Bill createBill(
+    public BillResponse createBill(
             @RequestBody BillRequest request,
             Authentication authentication
     ) {
 
-        return billService.createBill(
-                request,
-                getLoggedInUser(authentication)
-        );
+        User user = getLoggedInUser(authentication);
+
+        Bill bill = billService.createBill(request, user);
+
+        return billService.toResponse(bill);
     }
+
+
+
+
 }

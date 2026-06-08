@@ -2,6 +2,7 @@ package com.pos.pos_system.billing.service;
 
 import com.pos.pos_system.billing.dto.BillItemRequest;
 import com.pos.pos_system.billing.dto.BillRequest;
+import com.pos.pos_system.billing.dto.response.*;
 import com.pos.pos_system.billing.entity.Bill;
 import com.pos.pos_system.billing.entity.BillItem;
 import com.pos.pos_system.billing.repository.BillRepository;
@@ -88,5 +89,89 @@ public class BillService {
         );
 
         return billRepo.save(bill);
+    }
+
+
+
+    public BillResponse toResponse(Bill bill) {
+
+        BillResponse response = new BillResponse();
+
+        response.setId(bill.getId());
+        response.setInvoiceNumber(bill.getInvoiceNumber());
+        response.setTotalAmount(bill.getTotalAmount());
+        response.setCreatedAt(bill.getCreatedAt());
+
+        response.setCompanyId(
+                bill.getCompany().getCompanyId()
+        );
+
+        response.setBranchCode(
+                bill.getBranch().getBranchCode()
+        );
+
+        CashierResponse cashier = new CashierResponse();
+
+        cashier.setId(
+                bill.getCashier().getId()
+        );
+
+        cashier.setName(
+                bill.getCashier().getName()
+        );
+
+        cashier.setEmail(
+                bill.getCashier().getEmail()
+        );
+
+        response.setCashier(cashier);
+
+        List<BillItemResponse> items =
+                bill.getItems()
+                        .stream()
+                        .map(item -> {
+
+                            BillItemResponse itemResponse =
+                                    new BillItemResponse();
+
+                            itemResponse.setId(item.getId());
+
+                            itemResponse.setQuantity(
+                                    item.getQuantity()
+                            );
+
+                            itemResponse.setPrice(
+                                    item.getPrice()
+                            );
+
+                            ProductSummaryResponse product =
+                                    new ProductSummaryResponse();
+
+                            product.setId(
+                                    item.getProduct().getId()
+                            );
+
+                            product.setName(
+                                    item.getProduct().getName()
+                            );
+
+                            product.setBarcode(
+                                    item.getProduct().getBarcode()
+                            );
+
+                            product.setBrand(
+                                    item.getProduct().getBrand()
+                            );
+
+                            itemResponse.setProduct(product);
+
+                            return itemResponse;
+
+                        })
+                        .toList();
+
+        response.setItems(items);
+
+        return response;
     }
 }
