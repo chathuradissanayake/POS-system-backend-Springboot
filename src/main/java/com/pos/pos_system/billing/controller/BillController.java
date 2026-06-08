@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 @RestController
 @RequestMapping("/bills")
@@ -39,6 +40,65 @@ public class BillController {
         Bill bill = billService.createBill(request, user);
 
         return billService.toResponse(bill);
+    }
+
+    @GetMapping
+    @PreAuthorize(
+            "hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')"
+    )
+    public List<BillResponse> getBills(
+            Authentication authentication
+    ) {
+
+        return billService.getBills(
+                getLoggedInUser(authentication)
+        );
+    }
+
+
+    @GetMapping("/{id}")
+    @PreAuthorize(
+            "hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')"
+    )
+    public BillResponse getBill(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+
+        return billService.getBillById(
+                id,
+                getLoggedInUser(authentication)
+        );
+    }
+
+
+    @GetMapping("/invoice/{invoiceNumber}")
+    @PreAuthorize(
+            "hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')"
+    )
+    public BillResponse getInvoice(
+            @PathVariable String invoiceNumber,
+            Authentication authentication
+    ) {
+
+        return billService.getBillByInvoice(
+                invoiceNumber,
+                getLoggedInUser(authentication)
+        );
+    }
+
+
+    @GetMapping("/today")
+    @PreAuthorize(
+            "hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')"
+    )
+    public List<BillResponse> getTodayBills(
+            Authentication authentication
+    ) {
+
+        return billService.getTodayBills(
+                getLoggedInUser(authentication)
+        );
     }
 
 

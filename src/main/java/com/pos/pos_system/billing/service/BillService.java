@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import com.pos.pos_system.auth.entity.User;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import jakarta.transaction.Transactional;
@@ -45,6 +46,7 @@ public class BillService {
 
         Company company = cashier.getCompany();
         Branch branch = cashier.getBranch();
+
 
         bill.setCompany(company);
         bill.setBranch(branch);
@@ -173,5 +175,72 @@ public class BillService {
         response.setItems(items);
 
         return response;
+    }
+
+
+    public List<BillResponse> getBills(User user) {
+
+        Company company = user.getCompany();
+
+        return billRepo.findByCompanyOrderByCreatedAtDesc(company)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    public BillResponse getBillById(
+            Long id,
+            User user
+    ) {
+
+        Company company = user.getCompany();
+
+        Bill bill = billRepo.findByIdAndCompany(
+                        id,
+                        company
+                )
+                .orElseThrow(() ->
+                        new RuntimeException("Bill not found"));
+
+        return toResponse(bill);
+    }
+
+    public BillResponse getBillByInvoice(
+            String invoiceNumber,
+            User user
+    ) {
+
+        Company company = user.getCompany();
+
+        Bill bill = billRepo.findByInvoiceNumberAndCompany(
+                        invoiceNumber,
+                        company
+                )
+                .orElseThrow(() ->
+                        new RuntimeException("Bill not found"));
+
+        return toResponse(bill);
+    }
+
+    public List<BillResponse> getTodayBills(
+            User user
+    ) {
+
+        Company company = user.getCompany();
+
+        LocalDateTime start =
+                LocalDate.now().atStartOfDay();
+
+        LocalDateTime end =
+                start.plusDays(1);
+
+        return billRepo.findByCompanyAndCreatedAtBetween(
+                        company,
+                        start,
+                        end
+                )
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 }
