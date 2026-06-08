@@ -1,163 +1,157 @@
 package com.pos.pos_system.product.controller;
 
+import com.pos.pos_system.auth.entity.User;
 import com.pos.pos_system.auth.repository.UserRepository;
-import com.pos.pos_system.auth.util.AuthUtil;
+import com.pos.pos_system.product.dto.PosProductResponse;
 import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.service.ProductService;
-import io.swagger.v3.oas.annotations.Operation;
-import org.springframework.web.bind.annotation.*;
-import com.pos.pos_system.product.dto.PosProductResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import org.springframework.security.core.Authentication;
-import com.pos.pos_system.auth.entity.User;
 
-@Tag(
-        name = "Product Management",
-        description = "APIs for managing products within a company (Admin & Cashier access)"
-)
 @RestController
 @RequestMapping("/products")
 @CrossOrigin
+@RequiredArgsConstructor
 public class ProductController {
 
-    private final ProductService service;
+    private final ProductService productService;
     private final UserRepository userRepository;
-    private final AuthUtil authUtil;
 
-    public ProductController(ProductService service, UserRepository userRepository) {
-        this.service = service;
-        this.userRepository = userRepository;
-        this.authUtil = new AuthUtil(userRepository);
+    private User getLoggedInUser(Authentication authentication) {
 
+        return userRepository
+                .findByEmail(authentication.getName())
+                .orElseThrow(() ->
+                        new RuntimeException("User not found"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
 
-    @Operation(
-            summary = "Create Product",
-            description = "Allows ADMIN to create a new product under their company. Product is automatically assigned to logged-in admin's company."
-    )
+    // CREATE PRODUCT
+
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER')")
     @PostMapping
-    public Product addProduct(@RequestBody Product product, Authentication authentication) {
+    public Product addProduct(
+            @RequestBody Product product,
+            Authentication authentication
+    ) {
 
-        String email = authentication.getName();
-
-        User admin = authUtil.getCurrentUser(authentication);
-
-        return service.addProduct(product, admin);
+        return productService.addProduct(
+                product,
+                getLoggedInUser(authentication)
+        );
     }
 
 
-    @Operation(
-            summary = "Get All Products",
-            description = "Returns all products belonging to the logged-in user's company (ADMIN/CASHIER)."
-    )
-    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+    // GET PRODUCTS
+
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')")
     @GetMapping
-    public List<Product> getAll(Authentication authentication) {
+    public List<Product> getAll(
+            Authentication authentication
+    ) {
 
-        String email = authentication.getName();
-
-        User user = authUtil.getCurrentUser(authentication);
-
-        return service.getProducts(user);
+        return productService.getProducts(
+                getLoggedInUser(authentication)
+        );
     }
 
 
-    @Operation(
-            summary = "Get Product by Barcode",
-            description = "Fetch product details using barcode scanning (used in POS cashier system)."
-    )
-    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
-    @GetMapping("/barcode/{code}")
-    public Product getByBarcode(@PathVariable String code,
-                                Authentication authentication) {
+    // GET PRODUCT BY BARCODE
 
-        User user = authUtil.getCurrentUser(authentication);
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')")
+    @GetMapping("/barcode/{barcode}")
+    public Product getByBarcode(
+            @PathVariable String barcode,
+            Authentication authentication
+    ) {
 
-        return service.getByBarcode(code, user);
+        return productService.getByBarcode(
+                barcode,
+                getLoggedInUser(authentication)
+        );
     }
 
 
-    @Operation(
-            summary = "Update Product",
-            description = "Update product details. Only ADMIN can update products within their company."
-    )
-    @PreAuthorize("hasRole('ADMIN')")
+    // UPDATE PRODUCT
+
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER')")
     @PutMapping("/{id}")
-    public Product update(@PathVariable Long id,
-                          @RequestBody Product product,
-                          Authentication authentication) {
+    public Product update(
+            @PathVariable Long id,
+            @RequestBody Product product,
+            Authentication authentication
+    ) {
 
-        String email = authentication.getName();
-
-        User admin = authUtil.getCurrentUser(authentication);
-
-        return service.updateProduct(id, product, admin);
+        return productService.updateProduct(
+                id,
+                product,
+                getLoggedInUser(authentication)
+        );
     }
 
-    @Operation(
-            summary = "Delete Product",
-            description = "Soft or hard delete product (based on implementation). Restricted to ADMIN only."
-    )
-    @PreAuthorize("hasRole('ADMIN')")
+
+    // DELETE PRODUCT
+
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER')")
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id,
-                       Authentication authentication) {
+    public void delete(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
 
-        String email = authentication.getName();
-
-        User admin = authUtil.getCurrentUser(authentication);
-
-        service.deleteProduct(id, admin);
+        productService.deleteProduct(
+                id,
+                getLoggedInUser(authentication)
+        );
     }
 
-    @Operation(
-            summary = "Scan Product Barcode",
-            description = "Simulates scanning a product's barcode at the POS. Returns product details if found. Accessible by both ADMIN and CASHIER."
-    )
-    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+
+    // POS BARCODE SCAN
+
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')")
     @GetMapping("/scan/{barcode}")
-    public PosProductResponse scanBarcode(@PathVariable String barcode,
-                                          Authentication authentication) {
+    public PosProductResponse scanBarcode(
+            @PathVariable String barcode,
+            Authentication authentication
+    ) {
 
-        User user = authUtil.getCurrentUser(authentication);
-
-        return service.scanBarcode(barcode, user);
+        return productService.scanBarcode(
+                barcode,
+                getLoggedInUser(authentication)
+        );
     }
 
-    @Operation(
-            summary = "Get Products by Category",
-            description = "Returns products filtered by category for the logged-in user's company. Accessible by both ADMIN and CASHIER."
-    )
-    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+
+    // PRODUCTS BY CATEGORY
+
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')")
     @GetMapping("/category/{category}")
-    public List<Product> getByCategory(@PathVariable String category,
-                                       Authentication authentication) {
+    public List<Product> getByCategory(
+            @PathVariable String category,
+            Authentication authentication
+    ) {
 
-        String email = authentication.getName();
-
-        User user = authUtil.getCurrentUser(authentication);
-
-        return service.getByCategory(category, user);
+        return productService.getByCategory(
+                category,
+                getLoggedInUser(authentication)
+        );
     }
 
-    @Operation(
-            summary = "Get All Categories",
-            description = "Returns distinct product categories for the logged-in company."
-    )
-    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+
+    // ALL CATEGORIES
+
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')")
     @GetMapping("/categories")
-    public List<String> getCategories(Authentication authentication) {
+    public List<String> getCategories(
+            Authentication authentication
+    ) {
 
-        String email = authentication.getName();
-
-        User user = authUtil.getCurrentUser(authentication);
-
-        return service.getAllCategories(user);
+        return productService.getAllCategories(
+                getLoggedInUser(authentication)
+        );
     }
 }

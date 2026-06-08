@@ -1,5 +1,6 @@
 package com.pos.pos_system.billing.entity;
 
+import com.fasterxml.jackson.annotation.*;
 import com.pos.pos_system.product.entity.Product;
 import jakarta.persistence.*;
 import lombok.*;
@@ -19,6 +20,7 @@ public class BillItem {
 
     @ManyToOne
     @JoinColumn(name = "bill_id")
+    @JsonIgnore
     private Bill bill;
 
     @ManyToOne

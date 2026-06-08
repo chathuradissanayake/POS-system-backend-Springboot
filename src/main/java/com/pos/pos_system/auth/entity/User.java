@@ -1,6 +1,7 @@
 package com.pos.pos_system.auth.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.pos.pos_system.branch.entity.Branch;
 import com.pos.pos_system.company.entity.Company;
 import jakarta.persistence.*;
 import lombok.*;
@@ -31,6 +32,10 @@ public class User {
     @ManyToOne
     @JoinColumn(name = "company_id")
     private Company company;
+
+    @ManyToOne
+    @JoinColumn(name = "branch_id")
+    private Branch branch;
 
     @ManyToOne
     @JoinColumn(name = "created_by")

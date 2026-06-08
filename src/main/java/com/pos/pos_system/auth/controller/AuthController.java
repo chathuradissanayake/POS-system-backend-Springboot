@@ -1,7 +1,6 @@
 package com.pos.pos_system.auth.controller;
 
-import com.pos.pos_system.auth.dto.CreateAdminRequest;
-import com.pos.pos_system.auth.dto.CreateUserRequest;
+import com.pos.pos_system.auth.dto.*;
 import com.pos.pos_system.auth.entity.User;
 import com.pos.pos_system.auth.repository.UserRepository;
 import com.pos.pos_system.auth.service.AuthService;
@@ -9,8 +8,6 @@ import com.pos.pos_system.auth.util.AuthUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import com.pos.pos_system.auth.dto.LoginRequest;
-import com.pos.pos_system.auth.dto.LoginResponse;
 import org.springframework.security.core.Authentication;
 
 @RestController
@@ -24,16 +21,17 @@ public class AuthController {
 
 
     @PostMapping("/create-cashier")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BRANCH_MANAGER')")
     public User createCashier(
             @RequestBody CreateUserRequest request,
             Authentication authentication
     ) {
 
-        String email = authentication.getName();
+        User creator = userRepository
+                .findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        User admin = authUtil.getCurrentUser(authentication);
-
-        return authService.createCashier(request, admin);
+        return authService.createCashier(request, creator);
     }
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
@@ -48,6 +46,23 @@ public class AuthController {
         User superAdmin = authUtil.getCurrentUser(authentication);
 
         return authService.createAdmin(request, superAdmin);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/create-branch-manager")
+    public User createBranchManager(
+            @RequestBody CreateBranchManagerRequest request,
+            Authentication authentication
+    ) {
+
+        User admin = userRepository
+                .findByEmail(authentication.getName())
+                .orElseThrow();
+
+        return authService.createBranchManager(
+                request,
+                admin
+        );
     }
 
     @PostMapping("/login")

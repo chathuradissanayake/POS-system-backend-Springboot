@@ -1,5 +1,6 @@
 package com.pos.pos_system.product.entity;
 import com.pos.pos_system.auth.entity.User;
+import com.pos.pos_system.branch.entity.Branch;
 import com.pos.pos_system.company.entity.Company;
 import jakarta.validation.constraints.*;
 import jakarta.persistence.*;
@@ -39,8 +40,12 @@ public class Product {
     private List<String> imageUrls;
 
     @ManyToOne
-    @JoinColumn(name = "admin_id")
-    private User admin;
+    @JoinColumn(name = "created_by")
+    private User createdBy;
+
+    @ManyToOne
+    @JoinColumn(name = "branch_id")
+    private Branch branch;
 
     @ManyToOne
     @JoinColumn(name = "company_id", nullable = false)
