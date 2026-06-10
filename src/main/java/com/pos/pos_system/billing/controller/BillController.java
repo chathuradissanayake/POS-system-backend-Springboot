@@ -54,6 +54,20 @@ public class BillController {
         );
     }
 
+    @GetMapping("/branch/{branchId}")
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER')")
+
+    public List<BillResponse> getBillsByBranch(
+            @PathVariable Long branchId,
+            Authentication authentication
+    ) {
+
+        return billService.getBillsByBranch(
+                branchId,
+                getLoggedInUser(authentication)
+        );
+    }
+
 
     @GetMapping("/{id}")
     @PreAuthorize(

@@ -101,6 +101,10 @@ public interface BillRepository extends JpaRepository<Bill, Long> {
             Company company
     );
 
+    List<Bill> findByBranchOrderByCreatedAtDesc(
+            Branch branch
+    );
+
     Optional<Bill> findByInvoiceNumberAndCompany(
             String invoiceNumber,
             Company company
