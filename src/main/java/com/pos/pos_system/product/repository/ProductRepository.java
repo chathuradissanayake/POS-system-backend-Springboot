@@ -47,6 +47,13 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             Branch branch
     );
 
+    Long countByBranch(Branch branch);
+
+    List<Product> findByBranchAndQuantityLessThan(
+            Branch branch,
+            Integer quantity
+    );
+
 
     // Get all categories of company
     @Query("""

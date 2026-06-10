@@ -2,6 +2,7 @@ package com.pos.pos_system.dashboard.controller;
 
 import com.pos.pos_system.auth.entity.User;
 import com.pos.pos_system.auth.repository.UserRepository;
+import com.pos.pos_system.dashboard.dto.BranchDashboardResponse;
 import com.pos.pos_system.dashboard.dto.CompanyDashboardResponse;
 import com.pos.pos_system.dashboard.dto.CashierDashboardResponse;
 import com.pos.pos_system.dashboard.dto.LowStockResponse;
@@ -32,6 +33,17 @@ public class DashboardController {
         User user = getUser(auth);
 
         return service.getCompanyDashboard(user);
+    }
+
+    @GetMapping("/branch")
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER')"
+    )
+    public BranchDashboardResponse
+    getBranchDashboard(Authentication auth) {
+
+        User user = getUser(auth);
+
+        return service.getBranchDashboard(user);
     }
 
     @GetMapping("/cashier")

@@ -9,6 +9,9 @@ import com.pos.pos_system.dashboard.dto.LowStockResponse;
 import com.pos.pos_system.product.repository.ProductRepository;
 import com.pos.pos_system.auth.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import com.pos.pos_system.branch.entity.Branch;
+import com.pos.pos_system.dashboard.dto.BranchDashboardResponse;
+import com.pos.pos_system.auth.entity.Role;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -83,6 +86,75 @@ public class DashboardService {
         return res;
     }
 
+    public BranchDashboardResponse getBranchDashboard(
+            User user
+    ) {
+
+        Branch branch = user.getBranch();
+
+        BranchDashboardResponse res =
+                new BranchDashboardResponse();
+
+        res.setBranchName(
+                branch.getBranchName()
+        );
+
+        Double totalRevenue =
+                billRepo.getTotalRevenueByBranch(
+                        branch
+                );
+
+        Long totalBills =
+                billRepo.getTotalBillsByBranch(
+                        branch
+                );
+
+        Double todayRevenue =
+                billRepo.getTodayRevenueByBranch(
+                        branch,
+                        LocalDateTime.now()
+                                .toLocalDate()
+                                .atStartOfDay()
+                );
+
+        Long totalProducts =
+                productRepo.countByBranch(
+                        branch
+                );
+
+        Long totalCashiers =
+                userRepo.countByBranchAndRole(
+                        branch,
+                        Role.CASHIER
+                );
+
+        res.setTotalRevenue(
+                totalRevenue != null ? totalRevenue : 0.0
+        );
+
+        res.setTotalBills(
+                totalBills != null ? totalBills : 0
+        );
+
+        res.setTodayRevenue(
+                todayRevenue != null ? todayRevenue : 0.0
+        );
+
+        res.setTotalProducts(
+                totalProducts
+        );
+
+        res.setTotalCashiers(
+                totalCashiers
+        );
+
+        res.setLowStockProducts(
+                getLowStockProductsByBranch(branch)
+        );
+
+        return res;
+    }
+
     // 🧾 CASHIER DASHBOARD
     public CashierDashboardResponse getCashierDashboard(
             User cashier
@@ -139,6 +211,39 @@ public class DashboardService {
                     );
 
                     return response;
+                })
+                .toList();
+    }
+
+    private List<LowStockResponse> getLowStockProductsByBranch(
+            Branch branch
+    ) {
+
+        return productRepo
+                .findByBranchAndQuantityLessThan(
+                        branch,
+                        5
+                )
+                .stream()
+                .map(product -> {
+
+                    LowStockResponse response =
+                            new LowStockResponse();
+
+                    response.setProductId(
+                            product.getId()
+                    );
+
+                    response.setName(
+                            product.getName()
+                    );
+
+                    response.setQuantity(
+                            product.getQuantity()
+                    );
+
+                    return response;
+
                 })
                 .toList();
     }

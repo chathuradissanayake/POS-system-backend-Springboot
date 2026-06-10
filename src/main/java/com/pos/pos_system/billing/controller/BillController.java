@@ -43,9 +43,8 @@ public class BillController {
     }
 
     @GetMapping
-    @PreAuthorize(
-            "hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')"
-    )
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')")
+
     public List<BillResponse> getBills(
             Authentication authentication
     ) {

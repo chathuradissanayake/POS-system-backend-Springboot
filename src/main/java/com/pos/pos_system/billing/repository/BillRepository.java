@@ -33,6 +33,24 @@ public interface BillRepository extends JpaRepository<Bill, Long> {
     """)
     double getTotalRevenueByBranch(Branch branch);
 
+    @Query("""
+        SELECT COUNT(b)
+        FROM Bill b
+        WHERE b.branch = :branch
+    """)
+    Long getTotalBillsByBranch(Branch branch);
+
+    @Query("""
+        SELECT COALESCE(SUM(b.totalAmount),0)
+        FROM Bill b
+        WHERE b.branch = :branch
+        AND b.createdAt >= :start
+    """)
+    Double getTodayRevenueByBranch(
+            Branch branch,
+            LocalDateTime start
+    );
+
     // CASHIER REVENUE (UNCHANGED - still valid)
     @Query("""
         SELECT COALESCE(SUM(b.totalAmount), 0)
@@ -69,6 +87,9 @@ public interface BillRepository extends JpaRepository<Bill, Long> {
         WHERE b.cashier = :cashier
     """)
     long getCashierBills(@Param("cashier") User cashier);
+
+
+
 
 
     List<Bill> findByCompanyOrderByCreatedAtDesc(
