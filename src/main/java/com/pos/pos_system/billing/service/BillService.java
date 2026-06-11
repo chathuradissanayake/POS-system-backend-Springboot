@@ -7,6 +7,7 @@ import com.pos.pos_system.billing.entity.Bill;
 import com.pos.pos_system.billing.entity.BillItem;
 import com.pos.pos_system.billing.repository.BillRepository;
 import com.pos.pos_system.branch.entity.Branch;
+import com.pos.pos_system.branch.repository.BranchRepository;
 import com.pos.pos_system.company.entity.Company;
 import com.pos.pos_system.product.repository.ProductRepository;
 import com.pos.pos_system.product.entity.Product;
@@ -24,10 +25,12 @@ public class BillService {
 
     private final BillRepository billRepo;
     private final ProductRepository productRepo;
+    private final BranchRepository branchRepo;
 
-    public BillService(BillRepository billRepo, ProductRepository productRepo) {
+    public BillService(BillRepository billRepo, ProductRepository productRepo, BranchRepository branchRepo) {
         this.billRepo = billRepo;
         this.productRepo = productRepo;
+        this.branchRepo = branchRepo;
     }
 
     private String generateInvoiceNumber(Company company, Branch branch) {
@@ -239,6 +242,31 @@ public class BillService {
                         start,
                         end
                 )
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    public List<BillResponse> getBillsByBranch(
+            Long branchId,
+            User user
+    ) {
+
+        Branch branch = branchRepo.findById(branchId)
+                .orElseThrow(() ->
+                        new RuntimeException("Branch not found"));
+
+        // Security check
+        if (!branch.getCompany().getId()
+                .equals(user.getCompany().getId())) {
+
+            throw new RuntimeException(
+                    "Unauthorized access to branch"
+            );
+        }
+
+        return billRepo
+                .findByBranchOrderByCreatedAtDesc(branch)
                 .stream()
                 .map(this::toResponse)
                 .toList();

@@ -43,14 +43,27 @@ public class BillController {
     }
 
     @GetMapping
-    @PreAuthorize(
-            "hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')"
-    )
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER','CASHIER')")
+
     public List<BillResponse> getBills(
             Authentication authentication
     ) {
 
         return billService.getBills(
+                getLoggedInUser(authentication)
+        );
+    }
+
+    @GetMapping("/branch/{branchId}")
+    @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER')")
+
+    public List<BillResponse> getBillsByBranch(
+            @PathVariable Long branchId,
+            Authentication authentication
+    ) {
+
+        return billService.getBillsByBranch(
+                branchId,
                 getLoggedInUser(authentication)
         );
     }
