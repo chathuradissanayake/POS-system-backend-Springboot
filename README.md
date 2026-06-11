@@ -751,12 +751,5 @@ Planned pages:
 
 ---
 
-## Quick Start for New Chat
-
-Paste this file and begin with:
-
-> "Continue POS Spring Boot SaaS development from knowledge base. Current status: [describe what you want to build next]."
-
----
 
 *End of Knowledge Base*
