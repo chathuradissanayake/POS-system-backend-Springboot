@@ -6,6 +6,7 @@ import com.pos.pos_system.branch.entity.Branch;
 import com.pos.pos_system.branch.repository.BranchRepository;
 import com.pos.pos_system.company.entity.Company;
 import com.pos.pos_system.product.dto.PosProductResponse;
+import com.pos.pos_system.product.dto.ProductRequest;
 import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.repository.ProductRepository;
 import org.springframework.stereotype.Service;
@@ -29,69 +30,53 @@ public class ProductService {
 
     // CREATE PRODUCT
 
-    public Product addProduct(
-            Product product,
-            User creator
-    ) {
+    public Product addProduct(ProductRequest request, User creator) {
 
         if (creator.getRole() != Role.ADMIN &&
                 creator.getRole() != Role.BRANCH_MANAGER) {
-
-            throw new RuntimeException(
-                    "Only ADMIN or BRANCH_MANAGER can create products"
-            );
+            throw new RuntimeException("Not allowed");
         }
 
         Company company = creator.getCompany();
-
         Branch branch;
 
-        // BRANCH MANAGER
+        // ✅ BRANCH MANAGER → AUTO ASSIGN
         if (creator.getRole() == Role.BRANCH_MANAGER) {
 
             branch = creator.getBranch();
 
             if (branch == null) {
-                throw new RuntimeException(
-                        "Branch manager has no branch assigned"
-                );
+                throw new RuntimeException("Branch manager has no branch");
             }
         }
 
-        // ADMIN
+        // ✅ ADMIN → MANUAL SELECTION
         else {
 
-            if (product.getBranch() == null) {
-                throw new RuntimeException(
-                        "Branch is required"
-                );
+            if (request.getBranchId() == null) {
+                throw new RuntimeException("Branch is required for admin");
             }
 
-            branch = branchRepository.findById(product.getBranch().getId())
+            branch = branchRepository.findById(request.getBranchId())
                     .orElseThrow(() -> new RuntimeException("Branch not found"));
 
-            // NOW safe because fully loaded from DB
-            if (branch.getCompany() == null ||
-                    !branch.getCompany().getId().equals(company.getId())) {
-
-                throw new RuntimeException("Invalid branch for this company");
+            if (!branch.getCompany().getId().equals(company.getId())) {
+                throw new RuntimeException("Invalid branch for company");
             }
         }
+
+        Product product = new Product();
+        product.setName(request.getName());
+        product.setCategory(request.getCategory());
+        product.setBrand(request.getBrand());
+        product.setPrice(request.getPrice());
+        product.setQuantity(request.getQuantity());
+        product.setBarcode(request.getBarcode());
+        product.setImageUrls(request.getImageUrls());
 
         product.setCompany(company);
         product.setBranch(branch);
         product.setCreatedBy(creator);
-
-        repo.findByBarcodeAndCompanyAndBranch(
-                        product.getBarcode(),
-                        company,
-                        branch
-                )
-                .ifPresent(existing -> {
-                    throw new RuntimeException(
-                            "Barcode already exists in this branch"
-                    );
-                });
 
         return repo.save(product);
     }
@@ -140,34 +125,21 @@ public class ProductService {
 
     public Product updateProduct(
             Long id,
-            Product updated,
+            ProductRequest updated,
             User user
     ) {
 
         Product product = repo.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Product not found"
-                        )
-                );
+                .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        // Company check
         if (!product.getCompany().getId()
                 .equals(user.getCompany().getId())) {
-
-            throw new RuntimeException(
-                    "Unauthorized access"
-            );
+            throw new RuntimeException("Unauthorized access");
         }
 
-        // Branch manager restriction
         if (user.getRole() == Role.BRANCH_MANAGER &&
-                !product.getBranch().getId()
-                        .equals(user.getBranch().getId())) {
-
-            throw new RuntimeException(
-                    "Cannot update products outside your branch"
-            );
+                !product.getBranch().getId().equals(user.getBranch().getId())) {
+            throw new RuntimeException("Cannot update products outside your branch");
         }
 
         product.setName(updated.getName());
@@ -178,6 +150,7 @@ public class ProductService {
         product.setBarcode(updated.getBarcode());
         product.setImageUrls(updated.getImageUrls());
 
+        // ⚠️ DO NOT allow branch change in update (important SaaS rule)
         return repo.save(product);
     }
 
