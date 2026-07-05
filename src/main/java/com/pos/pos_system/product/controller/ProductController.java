@@ -3,12 +3,15 @@ package com.pos.pos_system.product.controller;
 import com.pos.pos_system.auth.entity.User;
 import com.pos.pos_system.auth.repository.UserRepository;
 import com.pos.pos_system.product.dto.PosProductResponse;
+import com.pos.pos_system.product.dto.ProductRequest;
 import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+
 
 import java.util.List;
 
@@ -35,12 +38,11 @@ public class ProductController {
     @PreAuthorize("hasAnyRole('ADMIN','BRANCH_MANAGER')")
     @PostMapping
     public Product addProduct(
-            @RequestBody Product product,
+            @RequestBody ProductRequest request,
             Authentication authentication
     ) {
-
         return productService.addProduct(
-                product,
+                request,
                 getLoggedInUser(authentication)
         );
     }
@@ -82,13 +84,12 @@ public class ProductController {
     @PutMapping("/{id}")
     public Product update(
             @PathVariable Long id,
-            @RequestBody Product product,
+            @RequestBody ProductRequest request,
             Authentication authentication
     ) {
-
         return productService.updateProduct(
                 id,
-                product,
+                request,
                 getLoggedInUser(authentication)
         );
     }
