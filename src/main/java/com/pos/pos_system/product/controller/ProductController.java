@@ -77,6 +77,21 @@ public class ProductController {
         );
     }
 
+    // GET PRODUCT BY ID
+
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','BRANCH_MANAGER','CASHIER')")
+    @GetMapping("/{id}")
+    public Product getById(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+
+        return productService.getProductById(
+                id,
+                getLoggedInUser(authentication)
+        );
+    }
+
 
     // UPDATE PRODUCT
 

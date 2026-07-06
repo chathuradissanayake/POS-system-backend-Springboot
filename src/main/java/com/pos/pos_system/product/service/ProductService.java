@@ -99,6 +99,40 @@ public class ProductService {
         );
     }
 
+    // GET PRODUCT BY ID
+
+    public Product getProductById(Long id, User user) {
+
+        Product product = repo.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Product not found")
+                );
+
+        if (user.getRole() == Role.SUPER_ADMIN) {
+            return product;
+        }
+
+        // COMPANY LEVEL SECURITY CHECK
+        if (!product.getCompany().getId()
+                .equals(user.getCompany().getId())) {
+
+            throw new RuntimeException("Unauthorized access");
+        }
+
+        // BRANCH LEVEL SAFETY (optional strict rule)
+        if (user.getRole() == Role.BRANCH_MANAGER ||
+                user.getRole() == Role.CASHIER) {
+
+            if (product.getBranch() != null &&
+                    !product.getBranch().getId().equals(user.getBranch().getId())) {
+
+                throw new RuntimeException("Cannot access product outside your branch");
+            }
+        }
+
+        return product;
+    }
+
 
     // GET BY BARCODE
 
