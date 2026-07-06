@@ -3,6 +3,7 @@ package com.pos.pos_system.product.repository;
 import com.pos.pos_system.branch.entity.Branch;
 import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.company.entity.Company;
+import com.pos.pos_system.product.entity.ProductStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
@@ -20,34 +21,50 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     );
 
     // Admin view (all company products)
-    List<Product> findByCompany(Company company);
+    List<Product> findByCompanyAndStatusNot(
+            Company company,
+            ProductStatus status
+    );
 
     // Get product by barcode inside a branch
-    Optional<Product> findByBarcodeAndBranch(
+    Optional<Product> findByBarcodeAndBranchAndStatusNot(
             String barcode,
-            Branch branch
+            Branch branch,
+            ProductStatus status
     );
 
     // Branch Manager / Cashier view
-    List<Product> findByCompanyAndBranch(
+    List<Product> findByCompanyAndBranchAndStatusNot(
             Company company,
-            Branch branch
+            Branch branch,
+            ProductStatus status
     );
 
     // Category filtering (Admin)
-    List<Product> findByCategoryAndCompany(
+    List<Product> findByCategoryAndCompanyAndStatusNot(
             String category,
-            Company company
+            Company company,
+            ProductStatus status
     );
 
     // Category filtering (Branch Manager / Cashier)
-    List<Product> findByCategoryAndCompanyAndBranch(
+    List<Product> findByCategoryAndCompanyAndBranchAndStatusNot(
             String category,
             Company company,
-            Branch branch
+            Branch branch,
+            ProductStatus status
     );
 
+    // Get product by id (exclude deleted)
+    Optional<Product> findByIdAndStatusNot(
+            Long id,
+            ProductStatus status
+    );
+
+
     Long countByBranch(Branch branch);
+
+    Long countByCompany(Company company);
 
     List<Product> findByBranchAndQuantityLessThan(
             Branch branch,
@@ -65,7 +82,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             Company company
     );
 
-    Long countByCompany(Company company);
 
     // Low stock products in company
     List<Product> findByCompanyAndQuantityLessThan(
