@@ -165,10 +165,9 @@ public class AuthService {
 
         String token = jwtService.generateToken(user);
 
-        return new LoginResponse(
-                token,
-                user.getRole().name()
-        );
+        UserDto userDto = new UserDto(user);
+
+        return new LoginResponse(token, userDto);
     }
 
 
