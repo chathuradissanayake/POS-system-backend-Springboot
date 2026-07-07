@@ -9,6 +9,7 @@ import com.pos.pos_system.billing.repository.BillRepository;
 import com.pos.pos_system.branch.entity.Branch;
 import com.pos.pos_system.branch.repository.BranchRepository;
 import com.pos.pos_system.company.entity.Company;
+import com.pos.pos_system.product.entity.ProductStatus;
 import com.pos.pos_system.product.repository.ProductRepository;
 import com.pos.pos_system.product.entity.Product;
 import org.springframework.stereotype.Service;
@@ -72,6 +73,24 @@ public class BillService {
             }
 
             product.setQuantity(product.getQuantity() - itemReq.getQuantity());
+
+            if(product.getQuantity() == 0){
+
+                product.setStatus(
+                        ProductStatus.OUT_OF_STOCK
+                );
+
+            }
+
+            if (product.getQuantity() <= 0) {
+
+                throw new RuntimeException(
+                        "Product out of stock"
+                );
+            }
+
+
+
             productRepo.save(product);
 
             BillItem item = new BillItem();
