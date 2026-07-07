@@ -8,6 +8,7 @@ import com.pos.pos_system.branch.repository.BranchRepository;
 import com.pos.pos_system.company.entity.Company;
 import com.pos.pos_system.product.dto.PosProductResponse;
 import com.pos.pos_system.product.dto.ProductRequest;
+import com.pos.pos_system.product.dto.ProductStatusRequest;
 import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.entity.ProductStatus;
 import com.pos.pos_system.product.repository.ProductRepository;
@@ -84,6 +85,13 @@ public class ProductService {
         product.setCompany(company);
         product.setBranch(branch);
         product.setCreatedBy(creator);
+
+        if(request.getQuantity() == 0){
+            product.setStatus(ProductStatus.OUT_OF_STOCK);
+        }
+        else {
+            product.setStatus(ProductStatus.ACTIVE);
+        }
 
         return repo.save(product);
     }
@@ -194,7 +202,56 @@ public class ProductService {
         product.setBarcode(updated.getBarcode());
         product.setImageUrls(updated.getImageUrls());
 
-        // ⚠️ DO NOT allow branch change in update (important SaaS rule)
+        // Automatic stock status management
+        if (updated.getQuantity() == 0) {
+
+            product.setStatus(ProductStatus.OUT_OF_STOCK);
+
+        }
+        else if (product.getStatus() == ProductStatus.OUT_OF_STOCK) {
+
+            product.setStatus(ProductStatus.ACTIVE);
+
+        }
+
+        // DO NOT allow branch change in update (important SaaS rule)
+        return repo.save(product);
+    }
+
+    // UPDATE PRODUCT STATUS
+
+    public Product updateProductStatus(
+            Long id,
+            ProductStatusRequest request,
+            User user
+    ) {
+
+        Product product = repo.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Product not found"));
+
+        // Super Admin can access everything
+        if (user.getRole() != Role.SUPER_ADMIN) {
+
+            // Company isolation
+            if (!product.getCompany().getId()
+                    .equals(user.getCompany().getId())) {
+
+                throw new RuntimeException("Unauthorized");
+            }
+
+            // Branch Manager can manage only own branch
+            if (user.getRole() == Role.BRANCH_MANAGER &&
+                    !product.getBranch().getId()
+                            .equals(user.getBranch().getId())) {
+
+                throw new RuntimeException(
+                        "Cannot update another branch's product");
+            }
+        }
+
+        product.setStatus(request.getStatus());
+
         return repo.save(product);
     }
 
