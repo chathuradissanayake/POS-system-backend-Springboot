@@ -2,29 +2,37 @@ package com.pos.pos_system.product.service;
 
 import com.pos.pos_system.auth.entity.Role;
 import com.pos.pos_system.auth.entity.User;
+import com.pos.pos_system.billing.repository.BillItemRepository;
 import com.pos.pos_system.branch.entity.Branch;
 import com.pos.pos_system.branch.repository.BranchRepository;
 import com.pos.pos_system.company.entity.Company;
 import com.pos.pos_system.product.dto.PosProductResponse;
 import com.pos.pos_system.product.dto.ProductRequest;
+import com.pos.pos_system.product.dto.ProductStatusRequest;
 import com.pos.pos_system.product.entity.Product;
+import com.pos.pos_system.product.entity.ProductStatus;
 import com.pos.pos_system.product.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+
 
 @Service
 public class ProductService {
 
     private final ProductRepository repo;
     private final BranchRepository branchRepository;
+    private final BillItemRepository billItemRepository;
 
     public ProductService(
             ProductRepository repo,
-            BranchRepository branchRepository
+            BranchRepository branchRepository,
+            BillItemRepository billItemRepository
+
     ) {
         this.repo = repo;
         this.branchRepository = branchRepository;
+        this.billItemRepository = billItemRepository;
     }
 
 
@@ -40,7 +48,7 @@ public class ProductService {
         Company company = creator.getCompany();
         Branch branch;
 
-        // ✅ BRANCH MANAGER → AUTO ASSIGN
+        // BRANCH MANAGER → AUTO ASSIGN
         if (creator.getRole() == Role.BRANCH_MANAGER) {
 
             branch = creator.getBranch();
@@ -50,7 +58,7 @@ public class ProductService {
             }
         }
 
-        // ✅ ADMIN → MANUAL SELECTION
+        // ADMIN → MANUAL SELECTION
         else {
 
             if (request.getBranchId() == null) {
@@ -78,6 +86,13 @@ public class ProductService {
         product.setBranch(branch);
         product.setCreatedBy(creator);
 
+        if(request.getQuantity() == 0){
+            product.setStatus(ProductStatus.OUT_OF_STOCK);
+        }
+        else {
+            product.setStatus(ProductStatus.ACTIVE);
+        }
+
         return repo.save(product);
     }
 
@@ -88,15 +103,51 @@ public class ProductService {
 
         if (user.getRole() == Role.ADMIN) {
 
-            return repo.findByCompany(
-                    user.getCompany()
+            return repo.findByCompanyAndStatusNot(
+                    user.getCompany(),
+                    ProductStatus.DELETED
             );
         }
 
-        return repo.findByCompanyAndBranch(
+        return repo.findByCompanyAndBranchAndStatusNot(
                 user.getCompany(),
-                user.getBranch()
+                user.getBranch(),
+                ProductStatus.DELETED
         );
+    }
+
+    // GET PRODUCT BY ID
+
+    public Product getProductById(Long id, User user) {
+
+        Product product = repo.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Product not found")
+                );
+
+        if (user.getRole() == Role.SUPER_ADMIN) {
+            return product;
+        }
+
+        // COMPANY LEVEL SECURITY CHECK
+        if (!product.getCompany().getId()
+                .equals(user.getCompany().getId())) {
+
+            throw new RuntimeException("Unauthorized access");
+        }
+
+        // BRANCH LEVEL SAFETY (optional strict rule)
+        if (user.getRole() == Role.BRANCH_MANAGER ||
+                user.getRole() == Role.CASHIER) {
+
+            if (product.getBranch() != null &&
+                    !product.getBranch().getId().equals(user.getBranch().getId())) {
+
+                throw new RuntimeException("Cannot access product outside your branch");
+            }
+        }
+
+        return product;
     }
 
 
@@ -109,9 +160,10 @@ public class ProductService {
 
         Branch branch = user.getBranch();
 
-        return repo.findByBarcodeAndBranch(
+        return repo.findByBarcodeAndBranchAndStatusNot(
                         barcode,
-                        branch
+                        branch,
+                        ProductStatus.DELETED
                 )
                 .orElseThrow(() ->
                         new RuntimeException(
@@ -150,43 +202,92 @@ public class ProductService {
         product.setBarcode(updated.getBarcode());
         product.setImageUrls(updated.getImageUrls());
 
-        // ⚠️ DO NOT allow branch change in update (important SaaS rule)
+        // Automatic stock status management
+        if (updated.getQuantity() == 0) {
+
+            product.setStatus(ProductStatus.OUT_OF_STOCK);
+
+        }
+        else if (product.getStatus() == ProductStatus.OUT_OF_STOCK) {
+
+            product.setStatus(ProductStatus.ACTIVE);
+
+        }
+
+        // DO NOT allow branch change in update (important SaaS rule)
+        return repo.save(product);
+    }
+
+    // UPDATE PRODUCT STATUS
+
+    public Product updateProductStatus(
+            Long id,
+            ProductStatusRequest request,
+            User user
+    ) {
+
+        Product product = repo.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Product not found"));
+
+        // Super Admin can access everything
+        if (user.getRole() != Role.SUPER_ADMIN) {
+
+            // Company isolation
+            if (!product.getCompany().getId()
+                    .equals(user.getCompany().getId())) {
+
+                throw new RuntimeException("Unauthorized");
+            }
+
+            // Branch Manager can manage only own branch
+            if (user.getRole() == Role.BRANCH_MANAGER &&
+                    !product.getBranch().getId()
+                            .equals(user.getBranch().getId())) {
+
+                throw new RuntimeException(
+                        "Cannot update another branch's product");
+            }
+        }
+
+        product.setStatus(request.getStatus());
+
         return repo.save(product);
     }
 
 
     // DELETE PRODUCT
 
-    public void deleteProduct(
-            Long id,
-            User user
-    ) {
+    public void deleteProduct(Long id, User user) {
 
         Product product = repo.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Product not found"
-                        )
-                );
+                .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        if (!product.getCompany().getId()
-                .equals(user.getCompany().getId())) {
-
-            throw new RuntimeException(
-                    "Unauthorized access"
-            );
+        // company validation
+        if (!product.getCompany().getId().equals(user.getCompany().getId())) {
+            throw new RuntimeException("Unauthorized access");
         }
 
+        // branch restriction
         if (user.getRole() == Role.BRANCH_MANAGER &&
-                !product.getBranch().getId()
-                        .equals(user.getBranch().getId())) {
-
-            throw new RuntimeException(
-                    "Cannot delete products outside your branch"
-            );
+                !product.getBranch().getId().equals(user.getBranch().getId())) {
+            throw new RuntimeException("Cannot delete outside your branch");
         }
 
-        repo.delete(product);
+        // 🔥 CHECK IF PRODUCT IS USED IN BILLING
+        boolean usedInBills = billItemRepository.existsByProductId(product.getId());
+
+        if (usedInBills) {
+
+            // SOFT DELETE (SAFE MODE)
+            product.setStatus(ProductStatus.DELETED);
+            repo.save(product);
+
+        } else {
+
+            // HARD DELETE (SAFE BECAUSE NO RELATIONSHIPS)
+            repo.delete(product);
+        }
     }
 
 
@@ -199,16 +300,18 @@ public class ProductService {
 
         if (user.getRole() == Role.ADMIN) {
 
-            return repo.findByCategoryAndCompany(
+            return repo.findByCategoryAndCompanyAndStatusNot(
                     category,
-                    user.getCompany()
+                    user.getCompany(),
+                    ProductStatus.DELETED
             );
         }
 
-        return repo.findByCategoryAndCompanyAndBranch(
+        return repo.findByCategoryAndCompanyAndBranchAndStatusNot(
                 category,
                 user.getCompany(),
-                user.getBranch()
+                user.getBranch(),
+                ProductStatus.DELETED
         );
     }
 

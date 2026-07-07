@@ -4,6 +4,7 @@ import com.pos.pos_system.auth.entity.User;
 import com.pos.pos_system.auth.repository.UserRepository;
 import com.pos.pos_system.product.dto.PosProductResponse;
 import com.pos.pos_system.product.dto.ProductRequest;
+import com.pos.pos_system.product.dto.ProductStatusRequest;
 import com.pos.pos_system.product.entity.Product;
 import com.pos.pos_system.product.service.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -77,6 +78,21 @@ public class ProductController {
         );
     }
 
+    // GET PRODUCT BY ID
+
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','BRANCH_MANAGER','CASHIER')")
+    @GetMapping("/{id}")
+    public Product getById(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+
+        return productService.getProductById(
+                id,
+                getLoggedInUser(authentication)
+        );
+    }
+
 
     // UPDATE PRODUCT
 
@@ -88,6 +104,21 @@ public class ProductController {
             Authentication authentication
     ) {
         return productService.updateProduct(
+                id,
+                request,
+                getLoggedInUser(authentication)
+        );
+    }
+
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','BRANCH_MANAGER')")
+    public Product updateStatus(
+            @PathVariable Long id,
+            @RequestBody ProductStatusRequest request,
+            Authentication authentication
+    ) {
+
+        return productService.updateProductStatus(
                 id,
                 request,
                 getLoggedInUser(authentication)

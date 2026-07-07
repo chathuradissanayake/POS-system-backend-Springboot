@@ -8,6 +8,8 @@ import lombok.*;
 import java.util.List;
 
 
+
+
 @Entity
 @Data
 @NoArgsConstructor
@@ -38,6 +40,9 @@ public class Product {
 
     @ElementCollection
     private List<String> imageUrls;
+
+    @Enumerated(EnumType.STRING)
+    private ProductStatus status = ProductStatus.ACTIVE;
 
     @ManyToOne
     @JoinColumn(name = "created_by")
